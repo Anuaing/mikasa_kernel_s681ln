@@ -36,5 +36,8 @@ obj-$(CONFIG_TOUCHSCREEN_OMNIVISION_TCM_DIAGNOSTICS) += omnivision_tcm_diagnosti
 obj-$(CONFIG_TOUCHSCREEN_OMNIVISION_TCM_ZEROFLASH) += omnivision_tcm_zeroflash.o
 
 obj-$(CONFIG_TOUCHSCREEN_OMNIVISION_TCM_I2C) += omnivision_tcm_i2c.o
+# builtin-only: symbols other builtin drivers reference (tp_charge_status_switch,
+# touch_black_test); the module build includes these unconditionally above
+obj-y += touch.o omnivision_tcm_testing.o omnivision_tcm_csv_parser.o
 omnivision_tcm_core_module-objs := omnivision_tcm_core.o omnivision_tcm_touch.o
 endif

@@ -19,4 +19,4 @@ obj-$(CONFIG_SPRD_SFP_SUPPORT)	+= sfp/
 obj-m				+= sprd_manufacturer_model.o
 obj-$(CONFIG_SPRD_USBPINMUX)	+= usbpinmux/
 obj-y				+= power/
-obj-m                           += sprd_pmic_refout.o
+obj-y                           += sprd_pmic_refout.o
