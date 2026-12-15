@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config GOODIX_FINGERPRINT
+	tristate "Goodix fingerprint sensor (TEE mode)"
+	depends on OF && GPIOLIB
+	help
+	  Say Y here to enable support for Goodix fingerprint sensors used
+	  on Unisoc/Transsion devices (e.g. Itel S23+). This driver provides
+	  the character device, GPIO reset/power/irq handling and netlink
+	  notifications used by the userspace fingerprint HAL.
+
+	  To compile this driver as a module, choose M here: the module
+	  will be called gf_spi_tee.

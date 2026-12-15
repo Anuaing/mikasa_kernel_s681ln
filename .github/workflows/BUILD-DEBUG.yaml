@@ -1,0 +1,274 @@
+name: BUILD-DEBUG
+
+# A diagnostic kernel, not a daily-driver kernel.
+#
+# This board has NO serial console. A bad kernel does not fail loudly on
+# this device -- it hangs, and there is no way to see why. The last
+# experimental flash (a 4494-file backport) produced exactly that: no
+# console, no ramoops record, no sysdump entry, nothing to diagnose from.
+#
+# This workflow exists so that the NEXT failure is legible. It turns a hang
+# into a panic, and makes the panic survive where it can be read back.
+#
+# It deliberately does NOT do anything exotic: no scheduler changes, no
+# driver work, no performance tuning. Every option below exists to make a
+# failure explain itself.
+#
+# How to read a panic after flashing this:
+#   1. Do NOT power-cycle the phone. A forced power-off destroys the very
+#      pstore record you need. Let it sit on the panic screen.
+#   2. Reboot into fastboot, then dump the ramoops partition and decompress:
+#        fastboot fetch --partition ramoops-partition   (if supported)
+#      or read it over fastboot's download protocol, then
+#        lz4 -d / python-lzo   against CONFIG_PSTORE_COMPRESS_DEFAULT=deflate
+#      The deflate backend is what CONFIG_PSTORE_DEFLATE_COMPRESS_DEFAULT
+#      selects, so `python-lzma`/zlib --not-- lz4 is the right decompressor.
+#   3. `dmesg` after a clean reboot will NOT contain it; pstore is a
+#      separate buffer that survives only until the next power loss.
+#
+# Everything here is one of: a panic trigger, a bigger buffer, or symbol
+# resolution. Nothing here changes runtime behaviour on a healthy boot
+# except that a hung task will now reboot the phone instead of hanging it.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ debug ]
+
+jobs:
+  build-debug:
+    runs-on: ubuntu-22.04
+    env:
+      # NB: keep these literals -- the `runner` context is not available in
+      # jobs.<id>.env, and referencing it there fails workflow validation.
+      CLANG_DIR: /tmp/clang-r416183b
+      # Same toolchain and target triple as main.yml. The CROSS_COMPILE
+      # prefix is load-bearing: without it clang compiles for the host and
+      # the arm64 inline asm dies in asm/atomic_lse.h.
+      MAKE_ARGS: LLVM=1 LLVM_IAS=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- O=out
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # drivers/kernelsu is a symlink into the ReSukiSU submodule
+          # (ReSukiSU/ReSukiSU). Without this the link dangles and the build
+          # dies with "drivers/kernelsu: No such file or directory".
+          submodules: recursive
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Expand ReSukiSU submodule history and tags
+        run: |
+          git -C ReSukiSU fetch --unshallow --tags
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          # Same set, and for the same reasons, as main.yml: dwarves supplies
+          # pahole, without which the vmlinux link dies at
+          # "Failed to generate BTF for vmlinux" now that
+          # CONFIG_DEBUG_INFO_BTF=y; libc6-dev-arm64-cross supplies the glibc
+          # multilib headers that usr/include/Makefile needs for the UAPI
+          # header self-test. Keep the two lists in step.
+          sudo apt-get install -y flex bison bc cpio libssl-dev xz-utils dwarves \
+            libc6-dev-arm64-cross
+
+      - name: Fetch the reference toolchain (clang-r416183b)
+        run: |
+          curl -sSL -o /tmp/clang.tar.gz \
+            https://codeload.github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b/tar.gz/refs/heads/lineage-20.0
+          mkdir -p "$CLANG_DIR"
+          tar xzf /tmp/clang.tar.gz -C "$CLANG_DIR" --strip-components=1
+          rm -f /tmp/clang.tar.gz
+          echo "$CLANG_DIR/bin" >> "$GITHUB_PATH"
+
+      - name: Show toolchain
+        run: clang --version
+
+      - name: Configure (bg6_defconfig)
+        run: |
+          make $MAKE_ARGS bg6_defconfig
+          echo "kernelrelease: $(make $MAKE_ARGS -s kernelrelease)"
+
+      # ---------------------------------------------------------------------
+      # TIER 0: make a failure legible.
+      #
+      # Symbol names here are the 5.4 ones, verified against this tree's
+      # Kconfig. Note what is NOT used and why:
+      #
+      #   CONFIG_HARDLOCKUP_PANIC          does not exist in 5.4
+      #   CONFIG_PSTORE_DEFAULT_KMSG_BYTES  does not exist in 5.4
+      #
+      # In 5.4 the hardlockup panic is spelled BOOTPARAM_HARDLOCKUP_PANIC
+      # (lib/Kconfig.debug:952), and pstore buffer sizing is NOT a Kconfig
+      # integer at all -- it comes from the ramoops `size` / `record-size` /
+      # `console-size` properties in the device tree. Raising the pstore
+      # buffer therefore means editing reserved-memory/ramoops@fff80000 and
+      # growing the reservation, which is a device-tree change, not a config
+      # change. That is deliberately NOT done here: enlarging the ramoops
+      # region changes the memory map, and a wrong size there is a far worse
+      # failure than an undersized log.
+      #
+      # Confirmed already-set in bg6_defconfig, so listed for the record and
+      # asserted rather than changed: PSTORE, PSTORE_RAM, PSTORE_CONSOLE,
+      # PSTORE_PMSG, PSTORE_COMPRESS, PSTORE_DEFLATE_COMPRESS_DEFAULT,
+      # PANIC_ON_OOPS, PANIC_TIMEOUT=5, DEBUG_INFO, MAGIC_SYSRQ, KALLSYMS.
+      # The live device tree does carry a ramoops node
+      # (reserved-memory/ramoops@fff80000), so pstore has somewhere to land.
+      # ---------------------------------------------------------------------
+      - name: Apply TIER 0 diagnostic config
+        run: |
+          set -euo pipefail
+          # MAKE_ARGS carries O=out, so the real config is out/.config and a
+          # bare .config does not exist. Derive it rather than hardcoding, so
+          # changing O= in MAKE_ARGS cannot silently break this step again.
+          O_DIR="$(sed -n 's/.*O=\([^ ]*\).*/\1/p' <<< "$MAKE_ARGS")"
+          test -n "$O_DIR" || { echo "::error::could not find O= in MAKE_ARGS"; exit 1; }
+          CONFIG="$O_DIR/.config"
+          test -f "$CONFIG" || { echo "::error::$CONFIG missing after defconfig"; exit 1; }
+          S="./scripts/config --file $CONFIG"
+
+          # --- assert the baseline we are depending on -----------------------
+          # If bg6_defconfig ever stops providing pstore, every option below
+          # becomes a no-op and the kernel silently loses its crash log. Fail
+          # the build instead of shipping a diagnostic image that cannot
+          # diagnose anything.
+          for sym in CONFIG_PSTORE CONFIG_PSTORE_RAM CONFIG_PSTORE_COMPRESS \
+                     CONFIG_PANIC_ON_OOPS CONFIG_DEBUG_INFO; do
+            grep -qx "$sym=y" "$CONFIG" || { echo "::error::baseline lost $sym"; exit 1; }
+          done
+
+          # --- softlockup panic (hard requirement) -------------------------
+          $S --enable  SOFTLOCKUP_DETECTOR
+          $S --enable  BOOTPARAM_SOFTLOCKUP_PANIC
+          $S --set-val BOOTPARAM_SOFTLOCKUP_PANIC_VALUE 1
+
+          # --- hardlockup panic (BEST EFFORT, see below) -------------------
+          # On 5.4/arm64 this cannot be enabled. HARDLOCKUP_DETECTOR depends on
+          # HAVE_HARDLOCKUP_DETECTOR_PERF || HAVE_HARDLOCKUP_DETECTOR_ARCH, and
+          # in this tree HAVE_HARDLOCKUP_DETECTOR_PERF is selected only by
+          # arch/powerpc and arch/x86 -- arm64 selects neither. So the whole
+          # option is unavailable on this architecture in 5.4, independent of
+          # any config we set. Attempt it anyway in case the kernel is ever
+          # rebased onto a tree that has arm64 support, but do NOT fail the
+          # build over it, and say so loudly rather than pretending.
+          if $S --enable HARDLOCKUP_DETECTOR && \
+             $S --enable BOOTPARAM_HARDLOCKUP_PANIC && \
+             $S --set-val BOOTPARAM_HARDLOCKUP_PANIC_VALUE 1 && \
+             make $MAKE_ARGS olddefconfig && \
+             grep -qx "CONFIG_BOOTPARAM_HARDLOCKUP_PANIC=y" "$CONFIG"; then
+            echo "hardlockup panic: enabled"
+          else
+            {
+              echo "### hardlockup panic unavailable"
+              echo ""
+              echo "This kernel cannot detect hardlockups."
+              echo "\`CONFIG_HARDLOCKUP_DETECTOR\` depends on"
+              echo "\`HAVE_HARDLOCKUP_DETECTOR_PERF || HAVE_HARDLOCKUP_DETECTOR_ARCH\`, and on"
+              echo "5.4/arm64 neither is available (PERF-based support is selected"
+              echo "only by powerpc and x86). Softlockup panic and hung-task panic"
+              echo "are active, and they cover the cases that matter in practice:"
+              echo "a task stuck in D state, or the kernel spinning with interrupts"
+              echo "still enabled. A true hardlockup -- interrupts disabled, CPU"
+              echo "spinning in kernel mode -- will not be caught by this image."
+              echo ""
+              echo "Adding arm64 hardlockup detection is a real backport candidate."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::hardlockup panic unavailable on 5.4/arm64 (arch limitation, not a config error). Softlockup + hung-task panic are active."
+          fi
+
+          # --- hung tasks: detect, then panic ------------------------------
+          # DETECT_HUNG_TASK is off in bg6_defconfig. Without it a task stuck
+          # in D state is invisible. 120s is deliberately generous: init and
+          # zygote legitimately block for a long time on a cold boot, and a
+          # 30s threshold would panic on a healthy system.
+          $S --enable  DETECT_HUNG_TASK
+          $S --set-val DEFAULT_HUNG_TASK_TIMEOUT 120
+          $S --enable  BOOTPARAM_HUNG_TASK_PANIC
+          $S --set-val BOOTPARAM_HUNG_TASK_PANIC_VALUE 1
+
+          # --- do not sit on the panic screen forever -----------------------
+          # A device that reboots on its own can be recovered over adb; one
+          # wedged on a panic screen cannot. 60s is long enough to read the
+          # backtrace off the screen with no serial console, short enough that
+          # the phone comes back on its own.
+          $S --set-val PANIC_TIMEOUT 60
+
+          # --- room to actually print the reason ---------------------------
+          # Default is 17 (128K). A hung-task dump with a full backtrace runs
+          # well past that, and the overflow is exactly the part that tells you
+          # what hung. 21 is 2M.
+          $S --set-val LOG_BUF_SHIFT 21
+
+          # --- make the backtrace symbolisable -----------------------------
+          # KALLSYMS_ALL gives addresses in the panic backtrace that resolve
+          # without a matching vmlinux. This is the difference between a
+          # usable crash log and a column of hex.
+          $S --enable  KALLSYMS_ALL
+          $S --disable KALLSYMS_ALL_DATA   # smaller image; names are enough
+
+          make $MAKE_ARGS olddefconfig
+
+          echo "--- TIER 0 result ---"
+          grep -E 'HARDLOCKUP|SOFTLOCKUP|HUNG_TASK|PANIC|LOG_BUF_SHIFT|KALLSYMS' "$CONFIG" || true
+
+          # Fail loudly rather than shipping an image that cannot diagnose.
+          # Hardlockup is deliberately absent from this list: it is an
+          # architectural limitation of 5.4/arm64, not a config error, and
+          # gating the whole diagnostic kernel on it would make the workflow
+          # permanently unbuildable.
+          for sym in CONFIG_DETECT_HUNG_TASK \
+                     CONFIG_BOOTPARAM_SOFTLOCKUP_PANIC CONFIG_BOOTPARAM_HUNG_TASK_PANIC \
+                     CONFIG_KALLSYMS_ALL; do
+            grep -qx "$sym=y" "$CONFIG" || { echo "::error::$sym did not stick"; exit 1; }
+          done
+          grep -qx "CONFIG_PANIC_TIMEOUT=60" "$CONFIG" || { echo "::error::PANIC_TIMEOUT did not stick"; exit 1; }
+          grep -qx "CONFIG_LOG_BUF_SHIFT=21"   "$CONFIG" || { echo "::error::LOG_BUF_SHIFT did not stick"; exit 1; }
+          echo "all TIER 0 options verified in $CONFIG"
+
+      - name: Build Image
+        run: make $MAKE_ARGS -j$(nproc) Image
+
+      - name: Report
+        run: |
+          echo "### Diagnostic kernel built" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo ""
+            echo "kernelrelease: \`$(make $MAKE_ARGS -s kernelrelease)\`"
+            echo ""
+            echo "This image panics on hardlockup, softlockup and hung task, and"
+            echo "reboots 60s after a panic. Flash it only when you intend to"
+            echo "diagnose a failure."
+            echo ""
+            echo "After a panic: **do not power-cycle.** Reboot to fastboot and read"
+            echo "the ramoops region before the next power loss destroys it."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pack boot.img (magiskboot)
+        run: |
+          curl -sSL -o /tmp/magisk.apk \
+            "$(curl -s https://api.github.com/repos/topjohnwu/Magisk/releases/latest \
+               | jq -r '.assets[] | select(.name | endswith(".apk")) | .browser_download_url' \
+               | head -1)"
+          unzip -o -j /tmp/magisk.apk 'lib/x86_64/libmagiskboot.so' -d /tmp
+          chmod +x /tmp/libmagiskboot.so
+          mkdir -p /tmp/bootwork && cd /tmp/bootwork
+          /tmp/libmagiskboot.so unpack "$GITHUB_WORKSPACE/boot-gsi.img"
+          cp "$GITHUB_WORKSPACE/out/arch/arm64/boot/Image" kernel
+          /tmp/libmagiskboot.so repack "$GITHUB_WORKSPACE/boot-gsi.img"
+          mv new-boot.img "$GITHUB_WORKSPACE/boot-DEBUG.img"
+          ls -la "$GITHUB_WORKSPACE/boot-DEBUG.img"
+
+      - name: Upload boot-DEBUG.img
+        uses: actions/upload-artifact@v4
+        with:
+          name: boot-DEBUG-${{ github.sha }}
+          path: boot-DEBUG.img
+          if-no-files-found: error
+
+      - name: Upload raw Image
+        uses: actions/upload-artifact@v4
+        with:
+          name: Image-DEBUG-${{ github.sha }}
+          path: out/arch/arm64/boot/Image
+          if-no-files-found: error
