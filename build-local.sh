@@ -1,15 +1,15 @@
 #!/bin/bash
 # ============================================================================
-# build-local.sh - Build the Itel S23+ (S681LN) / UMS9230 kernel locally.
+# build-local.sh - Build the MIKASA kernel (Itel S23+ / S681LN, UMS9230) locally.
 #
 # What it does, in order:
 #   1. Installs the build packages your distro needs (apt/dnf/pacman),
 #      skipping anything already present.
 #   2. Downloads the reference toolchain (Android clang-r416183b, the same
 #      one CI uses) into .toolchain/ if there is no suitable clang yet.
-#   3. Initialises the ReSukiSU + nomount git submodules.
+#   3. Initialises the KernelSU-Next + nomount git submodules.
 #   4. Runs s681ln_defconfig, then builds Image + dtbs + modules.
-#   5. Packages Ums9230-S681LN-Kernel-<kernelrelease>-flashable.zip
+#   5. Packages MIKASA-Ums9230-S681LN-Kernel-<kernelrelease>-flashable.zip
 #      (AnyKernel3 zip: boot Image + dtbo + vendor_dlkm modules).
 #
 # Usage:
@@ -155,15 +155,15 @@ setup_toolchain() {
 }
 
 # ----------------------------------------------------------------------------
-# 3. Submodules (ReSukiSU kernel driver + nomount)
+# 3. Submodules (KernelSU-Next kernel driver + nomount)
 # ----------------------------------------------------------------------------
 setup_submodules() {
   [ -d .git ] || { warn "no .git here, skipping submodule init"; return; }
   log "Initialising git submodules ..."
   run git submodule update --init --recursive
-  if [ -d ReSukiSU/.git ] && git -C ReSukiSU rev-parse --is-shallow-repository 2>/dev/null | grep -q true; then
-    log "Expanding ReSukiSU history/tags (needed for its version string) ..."
-    run git -C ReSukiSU fetch --unshallow --tags
+  if [ -d KernelSU-Next/.git ] && git -C KernelSU-Next rev-parse --is-shallow-repository 2>/dev/null | grep -q true; then
+    log "Expanding KernelSU-Next history/tags (needed for its version string) ..."
+    run git -C KernelSU-Next fetch --unshallow --tags
   fi
 }
 
@@ -199,7 +199,7 @@ package_zip() {
   kver=$(make --no-print-directory $MAKE_ARGS -s kernelrelease)
   log "Packaging flashable zip for $kver ..."
   run bash .github/scripts/make-flashable.sh "$kver" "$OUTDIR"
-  local zipname="Ums9230-S681LN-Kernel-$(printf '%s' "$kver" | tr '/' '-')-flashable.zip"
+  local zipname="MIKASA-Ums9230-S681LN-Kernel-$(printf '%s' "$kver" | tr '/' '-')-flashable.zip"
   if [ "$DRY_RUN" = 0 ] && [ -f "$zipname" ]; then
     log "Flashable zip ready: $zipname"
     if command -v sha256sum >/dev/null; then sha256sum "$zipname"; fi
@@ -207,7 +207,7 @@ package_zip() {
 }
 
 main() {
-  log "S681LN kernel local build: defconfig=$DEFCONFIG out=$OUTDIR jobs=$JOBS targets=$TARGETS"
+  log "MIKASA kernel local build: defconfig=$DEFCONFIG out=$OUTDIR jobs=$JOBS targets=$TARGETS"
   install_packages
   check_tools
   setup_toolchain

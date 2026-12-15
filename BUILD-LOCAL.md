@@ -1,8 +1,9 @@
-# Build lokal — Itel S23+ (S681LN) / UMS9230
+# Build lokal — MIKASA kernel untuk Itel S23+ (S681LN) / UMS9230
 
 Script `build-local.sh` melakukan semuanya otomatis: install package yang
 dibutuhkan, download toolchain clang-r416183b (sama dengan CI), init
-submodule ReSukiSU/nomount, build kernel, dan membuat flashable ZIP.
+submodule KernelSU-Next (branch legacy untuk kernel 5.4)/nomount,
+build kernel, dan membuat flashable ZIP.
 
 ## Cara pakai
 
@@ -15,7 +16,7 @@ cd ums9230
 Hasilnya di root repo:
 
 ```
-Ums9230-S681LN-Kernel-<kernelrelease>-flashable.zip
+MIKASA-Ums9230-S681LN-Kernel-<kernelrelease>-flashable.zip
 ```
 
 ZIP ini yang di-flash lewat TWRP/recovery — isinya kernel `Image`, DTBO
@@ -47,4 +48,4 @@ overlay S681LN, dan semua modul `.ko` (dipasang ke `vendor_dlkm`).
 - Defconfig bisa diganti lewat env, misal `DEFCONFIG=bg6_defconfig`.
 
 Build yang sama juga jalan di GitHub Actions setiap push — artifact
-`flashable-zip-S681LN-<sha>` di halaman run adalah ZIP yang sama.
+`flashable-zip-MIKASA-<sha>` di halaman run adalah ZIP yang sama.

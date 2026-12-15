@@ -23,7 +23,7 @@ CONFIG_THREAD_INFO_IN_TASK=y
 CONFIG_INIT_ENV_ARG_LIMIT=32
 # CONFIG_COMPILE_TEST is not set
 CONFIG_UAPI_HEADER_TEST=y
-CONFIG_LOCALVERSION="-S681LN"
+CONFIG_LOCALVERSION="-MIKASA"
 CONFIG_LOCALVERSION_AUTO=y
 CONFIG_BUILD_SALT=""
 CONFIG_DEFAULT_HOSTNAME="(none)"
@@ -6537,22 +6537,11 @@ CONFIG_CORESIGHT_STM=y
 # CONFIG_SPRD_SHARKL6PRO_CORESIGHT_PHY is not set
 # end of Coresight Physical Layer drivers
 # end of Kernel hacking
-# KernelSU (ReSukiSU)
+# KernelSU-Next (legacy branch: the dev branch needs newer kernel headers
+# than 5.4, e.g. linux/pgtable.h)
 CONFIG_KSU=y
 # CONFIG_KSU_DEBUG is not set
-# KSU_SUSFS is a member of the KernelSU hooking-method choice, so it takes the
-# place of CONFIG_KSU_MANUAL_HOOK here; selecting both is a kconfig conflict.
-# Disabling SUSFS means switching to CONFIG_KSU_MANUAL_HOOK instead.
-CONFIG_KSU_SUSFS=y
-CONFIG_KSU_SUSFS_SUS_PATH=y
-CONFIG_KSU_SUSFS_SUS_MOUNT=y
-CONFIG_KSU_SUSFS_SUS_KSTAT=y
-CONFIG_KSU_SUSFS_SPOOF_UNAME=y
-CONFIG_KSU_SUSFS_ENABLE_LOG=y
-CONFIG_KSU_SUSFS_HIDE_KSU_SUSFS_SYMBOLS=y
-CONFIG_KSU_SUSFS_SPOOF_CMDLINE_OR_BOOTCONFIG=y
-CONFIG_KSU_SUSFS_OPEN_REDIRECT=y
-CONFIG_KSU_SUSFS_SUS_MAP=y
+CONFIG_KSU_KPROBES_HOOK=y
 # cgroup v2
 #
 # There is no CONFIG_CGROUP2 in 5.4 and never was: the v2 (unified) hierarchy

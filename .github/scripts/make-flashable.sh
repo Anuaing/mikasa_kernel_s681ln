@@ -6,7 +6,7 @@
 #                    for the zip file name, with '/' replaced by '-')
 #   [outdir]         kernel O= directory (default: out)
 #
-# Produces: Ums9230-S681LN-Kernel-<kernelrelease>-flashable.zip in the
+# Produces: MIKASA-Ums9230-S681LN-Kernel-<kernelrelease>-flashable.zip in the
 # current directory, containing:
 #   Image            kernel image (AnyKernel replaces the one in boot.img)
 #   dtbo.img         ums9230-s681ln-overlay.dtbo packed with mkdtboimg.py
@@ -26,7 +26,7 @@ set -eu
 KVER_RAW="${1:?usage: make-flashable.sh <kernelrelease> [outdir]}"
 OUTDIR="${2:-out}"
 KVER_ZIP="$(printf '%s' "$KVER_RAW" | tr '/' '-')"
-ZIP_NAME="Ums9230-S681LN-Kernel-${KVER_ZIP}-flashable.zip"
+ZIP_NAME="MIKASA-Ums9230-S681LN-Kernel-${KVER_ZIP}-flashable.zip"
 STAGING="flashable-staging"
 SENTINEL="# ums9230-s681ln-modules"
 
@@ -158,7 +158,7 @@ with open(moddir / "modules.load.append", "w") as f:
 PYEOF
 
 cat > "$STAGING/banner" <<EOF
-Ums9230-S681LN kernel $KVER_RAW
+MIKASA kernel $KVER_RAW (Itel S23+ / S681LN, UMS9230)
 Flashes: boot (kernel Image), dtbo (S681LN overlay), vendor_dlkm modules.
 Back up your stock boot/dtbo first. Recovery (TWRP) recommended.
 EOF

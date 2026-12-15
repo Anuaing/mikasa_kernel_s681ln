@@ -1,10 +1,10 @@
 ### AnyKernel3 Ramdisk Mod Script
 ## osm0sis @ xda-developers (template: https://github.com/osm0sis/AnyKernel3)
-## Customized for Itel S23+ (S681LN) / Unisoc UMS9230 by nopvi
+## MIKASA kernel for Itel S23+ (S681LN) / Unisoc UMS9230 by nopvi
 
 # global properties
 properties() { '
-kernel.string=Itel S23+ (S681LN) UMS9230 Kernel by nopvi
+kernel.string=MIKASA Kernel for Itel S23+ (S681LN) UMS9230 by nopvi
 do.devicecheck=0
 do.modules=0
 do.systemless=0
