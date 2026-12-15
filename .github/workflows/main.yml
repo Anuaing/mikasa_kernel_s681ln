@@ -55,7 +55,7 @@ jobs:
           # glibc multilib header ('bits/libc-header-start.h',
           # 'bits/wordsize.h').  See the comment in usr/include/Makefile.
           sudo apt-get install -y flex bison bc cpio libssl-dev xz-utils dwarves \
-            libc6-dev-arm64-cross
+            libc6-dev-arm64-cross kmod zip
 
       - name: Fetch the reference toolchain (clang-r416183b)
         run: |
@@ -87,6 +87,22 @@ jobs:
       - name: Build modules
         run: |
           make $MAKE_ARGS -j$(nproc) modules
+
+      # Turns Image + dtbo + all modules into a single AnyKernel3 zip that
+      # flashes boot/dtbo and installs the modules into vendor_dlkm.
+      # See anykernel3/anykernel.sh and .github/scripts/make-flashable.sh.
+      - name: Package flashable zip
+        run: |
+          KVER=$(make $MAKE_ARGS -s kernelrelease)
+          echo "kernelrelease: $KVER"
+          bash .github/scripts/make-flashable.sh "$KVER" out
+
+      - name: Upload flashable zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: flashable-zip-S681LN-${{ github.sha }}
+          path: Ums9230-S681LN-Kernel-*-flashable.zip
+          if-no-files-found: error
 
       - name: Upload build output
         uses: actions/upload-artifact@v4
