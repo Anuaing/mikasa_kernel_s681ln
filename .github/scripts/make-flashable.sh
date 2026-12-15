@@ -157,11 +157,17 @@ with open(moddir / "modules.load.append", "w") as f:
     f.write("\n".join(order) + "\n")
 PYEOF
 
-cat > "$STAGING/banner" <<EOF
+# Banner shown by AnyKernel3 at the start of flashing in TWRP: the ASCII
+# art from anykernel3/banner.txt plus the build info below it.
+{
+  cat anykernel3/banner.txt
+  echo
+  cat <<EOF
 MIKASA kernel $KVER_RAW (Itel S23+ / S681LN, UMS9230)
 Flashes: boot (kernel Image), dtbo (S681LN overlay), vendor_dlkm modules.
 Back up your stock boot/dtbo first. Recovery (TWRP) recommended.
 EOF
+} > "$STAGING/banner"
 
 rm -f "$ZIP_NAME"
 (cd "$STAGING" && zip -q -r "../$ZIP_NAME" .)

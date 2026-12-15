@@ -8,6 +8,10 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+    # contents: write lets the release step publish a GitHub Release
+    # with the flashable zip attached on every build.
+    permissions:
+      contents: write
     env:
       # NB: keep this a literal -- the `runner` context is not available in
       # jobs.<id>.env, and referencing it there fails workflow validation.
@@ -103,6 +107,51 @@ jobs:
           name: flashable-zip-MIKASA-${{ github.sha }}
           path: MIKASA-Ums9230-S681LN-Kernel-*-flashable.zip
           if-no-files-found: error
+
+      # Every build on main also publishes a GitHub Release with the
+      # flashable zip attached. The notes are a fixed header (kernel
+      # version, commit, install instructions) followed by GitHub's
+      # auto-generated list of commits since the previous release tag,
+      # so each release shows exactly what was updated.
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="mikasa-$(date -u +%Y%m%d)-$(echo $GITHUB_SHA | cut -c1-7)"
+          ZIP=$(ls MIKASA-Ums9230-S681LN-Kernel-*-flashable.zip | head -n1)
+          KVER=$(make $MAKE_ARGS -s kernelrelease)
+          {
+            echo "## MIKASA Kernel - Itel S23+ (S681LN) / UMS9230"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Kernel | \`$KVER\` |"
+            echo "| Commit | \`$GITHUB_SHA\` |"
+            echo "| Device | Itel S23+ (S681LN), Unisoc UMS9230 |"
+            echo "| Root | KernelSU-Next (legacy branch, built-in) |"
+            echo
+            echo "### Install (TWRP)"
+            echo "1. Back up your stock boot/dtbo partitions first."
+            echo "2. Flash \`$ZIP\` in TWRP (the MIKASA banner shows while flashing)."
+            echo "3. The zip replaces the kernel in boot, flashes the S681LN dtbo"
+            echo "   overlay, and installs the in-tree modules into vendor_dlkm."
+            echo
+            echo "### What's changed"
+            echo
+          } > release-notes.md
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+            --jq .body \
+            -f tag_name="$TAG" \
+            -f target_commitish="$GITHUB_SHA" >> release-notes.md 2>/dev/null || true
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" --clobber
+            gh release edit "$TAG" --title "MIKASA Kernel $KVER ($TAG)" --notes-file release-notes.md
+          else
+            gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" \
+              --title "MIKASA Kernel $KVER ($TAG)" --notes-file release-notes.md
+          fi
+          echo "Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/$TAG"
 
       - name: Upload build output
         uses: actions/upload-artifact@v4
