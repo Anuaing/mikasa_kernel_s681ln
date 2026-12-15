@@ -76,6 +76,10 @@ endif
 oplus_chg-y += charger_ic/oplus_switching.o
 oplus_chg-y += wireless_ic/oplus_nu1619.o
 oplus_chg-y += wireless_ic/oplus_chargepump.o
+# Optiga auth chip code: only when explicitly enabled. Including it
+# unconditionally duplicates the lib/crypto sha256() symbol when
+# oplus_chg is built into vmlinux.
+ifeq ($(CONFIG_OPLUS_CHARGER_OPTIGA),y)
 oplus_chg-y += gauge_ic/oplus_optiga/ECC/Optiga_Ecc.o
 oplus_chg-y += gauge_ic/oplus_optiga/ECC/Optiga_Math.o
 oplus_chg-y += gauge_ic/oplus_optiga/Platform/board.o
@@ -83,6 +87,7 @@ oplus_chg-y += gauge_ic/oplus_optiga/SWI/Optiga_Auth.o
 oplus_chg-y += gauge_ic/oplus_optiga/SWI/Optiga_Nvm.o
 oplus_chg-y += gauge_ic/oplus_optiga/SWI/Optiga_Swi.o
 oplus_chg-y += gauge_ic/oplus_optiga/oplus_optiga.o
+endif
 oplus_chg-y += oplus_chg_core.o
 oplus_chg-y += oplus_chg_voter.o
 oplus_chg-y += oplus_chg_comm.o
