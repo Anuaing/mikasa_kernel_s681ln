@@ -10,7 +10,7 @@
 #   3. Initialises the KernelSU-Next + nomount git submodules.
 #   4. Runs s681ln_defconfig, then builds Image + dtbs + modules.
 #   5. Packages MIKASA-Ums9230-S681LN-Kernel-<kernelrelease>-flashable.zip
-#      (AnyKernel3 zip: boot Image + dtbo + vendor_dlkm modules).
+#      (AnyKernel3 zip: flashes ONLY the kernel Image into boot).
 #
 # Usage:
 #   ./build-local.sh                  full build (Image + dtbs + modules + zip)

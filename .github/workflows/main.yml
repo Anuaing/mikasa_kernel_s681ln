@@ -92,8 +92,8 @@ jobs:
         run: |
           make $MAKE_ARGS -j$(nproc) modules
 
-      # Turns Image + dtbo + all modules into a single AnyKernel3 zip that
-      # flashes boot/dtbo and installs the modules into vendor_dlkm.
+      # Turns the kernel Image into a single AnyKernel3 zip that flashes
+      # ONLY the Image into boot (no modules, no dtbo).
       # See anykernel3/anykernel.sh and .github/scripts/make-flashable.sh.
       - name: Package flashable zip
         run: |
@@ -134,8 +134,9 @@ jobs:
             echo "### Install (TWRP)"
             echo "1. Back up your stock boot/dtbo partitions first."
             echo "2. Flash \`$ZIP\` in TWRP (the MIKASA banner shows while flashing)."
-            echo "3. The zip replaces the kernel in boot, flashes the S681LN dtbo"
-            echo "   overlay, and installs the in-tree modules into vendor_dlkm."
+            echo "3. The zip only replaces the kernel Image in boot."
+            echo "   Modules and dtbo are NOT flashed - load .ko modules manually"
+            echo "   via adb/insmod if needed (kernel-modules artifact)."
             echo
             echo "### What's changed"
             echo

@@ -19,8 +19,10 @@ Hasilnya di root repo:
 MIKASA-Ums9230-S681LN-Kernel-<kernelrelease>-flashable.zip
 ```
 
-ZIP ini yang di-flash lewat TWRP/recovery — isinya kernel `Image`, DTBO
-overlay S681LN, dan semua modul `.ko` (dipasang ke `vendor_dlkm`).
+ZIP ini yang di-flash lewat TWRP/recovery — isinya **hanya kernel
+`Image`** (partisi boot). Modul `.ko` dan DTBO tidak ikut ter-flash;
+modul tetap ter-build (artifact `kernel-modules-MIKASA-<sha>`) dan
+bisa di-load manual via `adb`/`insmod` setelah boot.
 
 ## Opsi
 
