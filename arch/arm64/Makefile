@@ -69,6 +69,13 @@ KBUILD_AFLAGS	+= $(lseinstr) $(brokengasinst) $(compat_vdso)
 KBUILD_CFLAGS	+= $(call cc-option,-mabi=lp64)
 KBUILD_AFLAGS	+= $(call cc-option,-mabi=lp64)
 
+ifeq ($(CONFIG_ARM64_TUNE_UMS9230),y)
+KBUILD_CFLAGS	+= $(call cc-option,-march=armv8.2-a) \
+		   $(call cc-option,-mtune=cortex-a75)
+KBUILD_AFLAGS	+= $(call cc-option,-march=armv8.2-a) \
+		   $(call cc-option,-mtune=cortex-a75)
+endif
+
 ifeq ($(CONFIG_STACKPROTECTOR_PER_TASK),y)
 prepare: stack_protector_prepare
 stack_protector_prepare: prepare0

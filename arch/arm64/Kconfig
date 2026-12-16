@@ -327,6 +327,13 @@ source "arch/arm64/Kconfig.platforms"
 
 menu "Kernel Features"
 
+config ARM64_TUNE_UMS9230
+	bool "Tune code generation for UMS9230 (Cortex-A75/A55)"
+	default n
+	help
+	  Select armv8.2-a with Cortex-A75 tuning for the big cluster of the
+	  Unisoc UMS9230. Other targets should leave this disabled.
+
 menu "ARM errata workarounds via the alternatives framework"
 
 config ARM64_WORKAROUND_CLEAN_CACHE
