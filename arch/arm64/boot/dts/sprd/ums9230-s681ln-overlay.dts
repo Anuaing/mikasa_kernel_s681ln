@@ -447,3 +447,28 @@
 		function = "func4";
 	};
 };
+
+/* GPU overclock: add a 950 MHz top step (stock max is 850 MHz @ 800 mV).
+ * Voltage follows the stock table slope (+80 mV). Taken effect by the
+ * mali-natt DVFS driver reading operating-points / sprd,dvfs-lists. */
+&gpu {
+	operating-points = <
+		384000  700000
+		512000  750000
+		614400  750000
+		768000  800000
+		850000  800000
+		950000  880000
+		>;
+
+	sprd,dvfs-lists = <
+		384000  700000    4    1
+		512000  750000    5    1
+		614400  750000    6    1
+		768000  800000    7    1
+		850000  800000    8    1
+		950000  880000    9    1
+		>;
+
+	sprd,dvfs-range-max = <5>;
+};
