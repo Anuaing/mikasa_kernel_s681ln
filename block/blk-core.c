@@ -79,6 +79,12 @@ static struct workqueue_struct *kblockd_workqueue;
 void blk_queue_flag_set(unsigned int flag, struct request_queue *q)
 {
 	set_bit(flag, &q->queue_flags);
+	/*
+	 * Non-rotational flash devices default to iostats off to reduce
+	 * CPU overhead during heavy I/O. Userspace can re-enable via sysfs.
+	 */
+	if (flag == QUEUE_FLAG_NONROT)
+		clear_bit(QUEUE_FLAG_IO_STAT, &q->queue_flags);
 }
 EXPORT_SYMBOL(blk_queue_flag_set);
 
