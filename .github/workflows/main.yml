@@ -29,20 +29,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # drivers/kernelsu is a symlink into the ReSukiSU submodule
-          # (ReSukiSU/ReSukiSU), and the top-level Makefile is what pulls it
+          # drivers/kernelsu is a symlink into the BakaSU submodule
+          # (BakaSU/kernel), and the top-level Makefile is what pulls it
           # in (drivers/Makefile: obj-$(CONFIG_KSU) += kernelsu/).  Without this
           # the link dangles and the build dies with
           # "drivers/kernelsu: No such file or directory".
           submodules: recursive
 
-      # ReSukiSU reports its full name via git (see KSU_FULL_NAME_FORMAT,
+      # BakaSU reports its full name via git (see KSU_FULL_NAME_FORMAT,
       # default "%TAG_NAME%-%COMMIT_SHA%").  A shallow, tag-less submodule
       # checkout would fall back to a placeholder; unshallow and pull tags so
       # the driver reports its real version.
-      - name: Expand ReSukiSU submodule history and tags
+      - name: Expand BakaSU submodule history and tags
         run: |
-          git -C ReSukiSU fetch --unshallow --tags
+          git -C BakaSU fetch --unshallow --tags
 
       - name: Install build dependencies
         run: |
@@ -91,7 +91,7 @@ jobs:
       - name: Upload build output
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-S681LN-${{ github.sha }}
+          name: kernel-MIKASA-${{ github.sha }}
           path: |
             out/arch/arm64/boot/Image
             out/arch/arm64/boot/dts/sprd/ums9230-s681ln-overlay.dtbo
@@ -101,6 +101,6 @@ jobs:
       - name: Upload modules
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-modules-S681LN-${{ github.sha }}
+          name: kernel-modules-MIKASA-${{ github.sha }}
           path: out/**/*.ko
           if-no-files-found: warn

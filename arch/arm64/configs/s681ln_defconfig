@@ -23,7 +23,7 @@ CONFIG_THREAD_INFO_IN_TASK=y
 CONFIG_INIT_ENV_ARG_LIMIT=32
 # CONFIG_COMPILE_TEST is not set
 CONFIG_UAPI_HEADER_TEST=y
-CONFIG_LOCALVERSION="-S681LN"
+CONFIG_LOCALVERSION="-MIKASA"
 CONFIG_LOCALVERSION_AUTO=y
 CONFIG_BUILD_SALT=""
 CONFIG_DEFAULT_HOSTNAME="(none)"
@@ -6537,7 +6537,7 @@ CONFIG_CORESIGHT_STM=y
 # CONFIG_SPRD_SHARKL6PRO_CORESIGHT_PHY is not set
 # end of Coresight Physical Layer drivers
 # end of Kernel hacking
-# KernelSU (ReSukiSU)
+# KernelSU (BakaSU)
 CONFIG_KSU=y
 # CONFIG_KSU_DEBUG is not set
 # KSU_SUSFS is a member of the KernelSU hooking-method choice, so it takes the
