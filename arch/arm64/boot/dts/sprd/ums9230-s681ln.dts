@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Device tree for itel S23+ (S681LN)
+ *
+ * Unisoc UMS9230 / T616, 1080x2400 NT37705 AMOLED, FocalTech FT3681
+ * touch at i2c 0x38, SC2730 PMIC, 5000 mAh battery.
+ *
+ * Board values marked [vendor] come from the downstream S681LN device
+ * tree on the mikasa branch (ums9230-s681ln-overlay.dts and
+ * lcd/lcd_nt37705_tm_mipi_fhdp.dtsi). That tree is the stock evidence for
+ * this exact device. Values marked [ref] are inferred from the closest
+ * mainline board on the same SoC (ums9230-kl4.dts) and need confirmation
+ * on real hardware.
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+#include <dt-bindings/usb/pd.h>
+
+#include "ums9230.dtsi"
+#include "sc2730.dtsi"
+
+/ {
+	model = "itel S23+ (S681LN)";
+	compatible = "itel,s681ln", "sprd,ums9230";
+
+	aliases {
+		serial0 = &uart0;
+		serial1 = &uart1;
+		mmc0 = &sdio0;
+		mmc1 = &sdio3;
+		i2c0 = &i2c0;
+		i2c1 = &i2c1;
+		i2c2 = &i2c2;
+		i2c3 = &i2c3;
+		i2c4 = &i2c4;
+		i2c5 = &i2c5;
+		i2c6 = &i2c6;
+		i2c7 = &aon_i2c0;
+	};
+
+	chosen {
+		stdout-path = "serial1:115200n8";
+
+		/*
+		 * First RAM boot uses the framebuffer the firmware left in
+		 * memory. The keep-alive parameters are temporary bring-up
+		 * aids; see MAINLINE_PORT.md for their exit conditions.
+		 */
+		bootargs = "earlycon console=ttyS1,115200n8 loglevel=8 maxcpus=1 \
+clk_ignore_unused pd_ignore_unused regulator_ignore_unused \
+rdinit=/init panic=5 printk.always_kmsg_dump=1";
+
+		framebuffer {
+			compatible = "simple-framebuffer";
+			memory-region = <&framebuffer_region>;
+			width = <1080>;
+			height = <2400>;
+			stride = <(1080 * 4)>;
+			format = "a8r8g8b8";
+		};
+	};
+
+	memory@80000000 {
+		device_type = "memory";
+		/*
+		 * [ref] S681LN ships in 4 GB and 8 GB variants. Start with the
+		 * 4 GB base variant; confirm with ro.boot.ddr_size on device.
+		 */
+		reg = <0 0x80000000 0x1 0x0>;
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		framebuffer_region: framebuffer-region@9e000000 {
+			compatible = "framebuffer";
+			/* [vendor] logobuffer@9e000000, size 0x00ab0000 */
+			reg = <0 0x9e000000 0 (1080 * 2400 * 4)>;
+			iommu-addresses = <&dpu 0x9e000000 (1080 * 2400 * 4)>;
+			no-map;
+		};
+
+		/*
+		 * [vendor] wcn_reserved covers 0x87000000-0x87800000.
+		 * ums9230.dtsi already splits that range into btwf, smem,
+		 * wifi-dma, gnss, and sync regions, so no extra node is added.
+		 */
+
+		ramoops@fff80000 {
+			/* [ref] same SoC, used by the KL4 bring-up */
+			compatible = "ramoops";
+			reg = <0 0xfff80000 0 0x40000>;
+			record-size = <0x8000>;
+			console-size = <0x8000>;
+			pmsg-size = <0x8000>;
+		};
+
+		linux,cma {
+			compatible = "shared-dma-pool";
+			size = <0 0x8000000>;
+			reusable;
+			linux,cma-default;
+		};
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+
+		key-power {
+			label = "Power Key";
+			linux,code = <KEY_POWER>;
+			/* [vendor] pmic_eic 1, active low */
+			gpios = <&pmic_eic 1 GPIO_ACTIVE_LOW>;
+			debounce-interval = <2>;
+			wakeup-source;
+		};
+
+		key-volumeup {
+			label = "Volume Up Key";
+			linux,code = <KEY_VOLUMEUP>;
+			/* [vendor] pmic_eic 4, active high */
+			gpios = <&pmic_eic 4 GPIO_ACTIVE_HIGH>;
+			debounce-interval = <2>;
+			wakeup-source;
+		};
+
+		key-volumedown {
+			label = "Volume Down Key";
+			linux,code = <KEY_VOLUMEDOWN>;
+			/* [vendor] ap_gpio 124, active low */
+			gpios = <&ap_gpio 124 GPIO_ACTIVE_LOW>;
+			debounce-interval = <2>;
+			wakeup-source;
+		};
+	};
+
+	bat: battery {
+		compatible = "simple-battery";
+		/* [vendor] values from the S681LN simple-battery node */
+		charge-full-design-microamp-hours = <5000000>;
+		charge-term-current-microamp = <200000>;
+		constant-charge-voltage-max-microvolt = <4400000>;
+		voltage-min-design-microvolt = <3450000>;
+		factory-internal-resistance-micro-ohms = <145488>;
+		ocv-capacity-celsius = <20>;
+	};
+};
+
+/*
+ * The S681LN uses an SGM41516 and an ETA6937 charger. Neither has a
+ * mainline driver in this tree, so their i2c nodes are deliberately
+ * omitted. The SC2730 fuel gauge still reports capacity; charge state
+ * stays unavailable until a charger driver is added. Do not fake it in
+ * userspace.
+ */
+
+&disp {
+	status = "okay";
+};
+
+&dpu {
+	status = "okay";
+	memory-region = <&framebuffer_region>;
+};
+
+&dsi {
+	status = "okay";
+
+	/*
+	 * Native panel takeover needs an NT37705 driver, which is not in
+	 * this tree yet. The simple-framebuffer node above is the first
+	 * light path. Add the panel node when the driver lands.
+	 */
+};
+
+&gpu {
+	status = "okay";
+	mali-supply = <&vddgpu>;
+};
+
+/* [vendor] eMMC on sdio3, 8-bit, non-removable */
+&sdio3 {
+	status = "okay";
+	pinctrl-names = "default";
+	vmmc-supply = <&vddemmccore>;
+	bus-width = <8>;
+	non-removable;
+	no-sd;
+	no-sdio;
+	cap-mmc-hw-reset;
+};
+
+&hsphy {
+	status = "okay";
+	phy-supply = <&vddusb33>;
+};
+
+&usb {
+	status = "okay";
+	dr_mode = "otg";
+	usb-role-switch;
+	role-switch-default-mode = "peripheral";
+
+	port {
+		usb_hs_ep: endpoint {
+			remote-endpoint = <&tcpc_hs_ep>;
+		};
+	};
+};
+
+&pmic_typec_pd {
+	status = "okay";
+
+	connector {
+		compatible = "usb-c-connector";
+		label = "USB-C";
+		data-role = "dual";
+		power-role = "dual";
+		try-power-role = "sink";
+		source-pdos = <PDO_FIXED(5000, 1200, PDO_FIXED_USB_COMM)>;
+		sink-pdos = <PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)>;
+		op-sink-microwatt = <10000000>;
+
+		port {
+			tcpc_hs_ep: endpoint {
+				remote-endpoint = <&usb_hs_ep>;
+			};
+		};
+	};
+};
+
+&sc2730_fgu {
+	status = "okay";
+	monitored-battery = <&bat>;
+};
+
+&uart0 {
+	status = "okay";
+};
+
+&uart1 {
+	status = "okay";
+};
