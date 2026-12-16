@@ -114,7 +114,7 @@ const_debug unsigned int sysctl_sched_migration_cost	= 500000UL;
 uint __read_mostly sched_bore                   = 1;
 uint __read_mostly sched_burst_smoothness_long  = 1;
 uint __read_mostly sched_burst_smoothness_short = 0;
-uint __read_mostly sched_burst_penalty_offset   = 22;
+uint __read_mostly sched_burst_penalty_offset   = 24;
 uint __read_mostly sched_burst_penalty_scale    = 1280;
 
 #define MAX_BURST_PENALTY (39U <<2)
