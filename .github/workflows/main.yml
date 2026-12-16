@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main, mikasa, upstream-302, master, backports, susfs, susfs-testing ]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -56,7 +59,7 @@ jobs:
           # glibc multilib header ('bits/libc-header-start.h',
           # 'bits/wordsize.h').  See the comment in usr/include/Makefile.
           sudo apt-get install -y flex bison bc cpio libssl-dev xz-utils dwarves \
-            libc6-dev-arm64-cross zip sshpass rsync
+            libc6-dev-arm64-cross zip
 
       - name: Fetch the reference toolchain (clang-r416183b)
         run: |
@@ -84,21 +87,42 @@ jobs:
       # Turns the kernel Image into a single AnyKernel3 zip that flashes
       # ONLY the Image into boot (no modules, no dtbo).
       - name: Package flashable zip
+        id: package
         run: |
           KVER=$(make $MAKE_ARGS -s kernelrelease)
           echo "kernelrelease: $KVER"
           bash .github/scripts/make-flashable.sh "$KVER" out
+          ZIP=$(ls -1 MIKASA-Ums9230-S681LN-Kernel-*-flashable.zip | head -n 1)
+          echo "zip_name=$ZIP" >> "$GITHUB_OUTPUT"
+          echo "kver=$KVER" >> "$GITHUB_OUTPUT"
 
       - name: Upload flashable zip to SourceForge
+        id: sf_upload
+        continue-on-error: true
         env:
           SOURCEFORGE_USER: ${{ secrets.SOURCEFORGE_USER }}
           SOURCEFORGE_PASSWORD: ${{ secrets.SOURCEFORGE_PASSWORD }}
+          ZIP: ${{ steps.package.outputs.zip_name }}
         run: |
           : "${SOURCEFORGE_USER:?SOURCEFORGE_USER secret is required}"
           : "${SOURCEFORGE_PASSWORD:?SOURCEFORGE_PASSWORD secret is required}"
-          ZIP=$(ls -1 MIKASA-Ums9230-S681LN-Kernel-*-flashable.zip | head -n 1)
 
-          sshpass -p "$SOURCEFORGE_PASSWORD" rsync -avP \
-            -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=30" \
-            "$ZIP" \
-            "${SOURCEFORGE_USER}@frs.sourceforge.net:/home/frs/project/noophyy/KERNEL/S681LN/"
+          echo "Uploading $ZIP to SourceForge..."
+          curl --insecure --ftp-create-dirs \
+            --retry 5 --retry-delay 5 --retry-all-errors \
+            --connect-timeout 30 \
+            -u "${SOURCEFORGE_USER}:${SOURCEFORGE_PASSWORD}" \
+            -T "$ZIP" \
+            "sftp://frs.sourceforge.net/home/frs/project/noophyy/KERNEL/S681LN/${ZIP}"
+
+      - name: Upload fallback to GitHub Release
+        if: steps.sf_upload.outcome != 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ZIP: ${{ steps.package.outputs.zip_name }}
+          KVER: ${{ steps.package.outputs.kver }}
+        run: |
+          TAG="build-${{ github.run_number }}-${{ github.sha }}"
+          gh release create "$TAG" "$ZIP" \
+            --title "MIKASA Kernel ${KVER} (#${{ github.run_number }})" \
+            --notes "Automated kernel build for S681LN (${KVER}) from commit ${{ github.sha }}."
