@@ -1,0 +1,313 @@
+// SPDX-License-Identifier: (GPL-2.0 OR MIT)
+/*
+ * Device tree for TECNO POP 9 (KL4)
+ * Unisoc UMS9230 / T615, 3 GB RAM, eMMC, TD4160 720x1600 panel,
+ * OmniVision SPI touch, SC2730 PMIC.
+ *
+ * Values marked [vendor] were read from dtbo_a overlay 10 and the base DTB
+ * in vendor_boot_a. Values marked [ref] are inferred from the closest
+ * mainline board (ums9230-realme-RMX5303.dts) and may need adjustment.
+ */
+
+/dts-v1/;
+
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/usb/pd.h>
+
+#include "ums9230.dtsi"
+#include "sc2730.dtsi"
+
+/ {
+	model = "TECNO POP 9 (KL4)";
+	compatible = "tecno,kl4", "sprd,ums9230";
+
+	aliases {
+		serial0 = &uart0;
+		serial1 = &uart1;
+		mmc0 = &sdio0;
+		mmc1 = &sdio3;
+		i2c0 = &i2c0;
+		i2c1 = &i2c1;
+		i2c2 = &i2c2;
+		i2c3 = &i2c3;
+		i2c4 = &i2c4;
+		i2c5 = &i2c5;
+		i2c6 = &i2c6;
+		i2c7 = &aon_i2c0;
+	};
+
+	chosen {
+		stdout-path = "serial1:921600n8";
+		bootargs = "earlycon console=tty0 loglevel=8 maxcpus=1 clk_ignore_unused pd_ignore_unused regulator_ignore_unused rdinit=/init panic=5 printk.always_kmsg_dump=1";
+		linux,initrd-start = <0 0x92000000>;
+		linux,initrd-end = <0 0x920a1426>;
+
+		framebuffer {
+			compatible = "simple-framebuffer";
+			memory-region = <&framebuffer_region>;
+			width = <720>;
+			height = <1600>;
+			stride = <(720 * 4)>;
+			format = "a8r8g8b8";
+			status = "disabled"; /* DRM panel driver takes over */
+		};
+	};
+
+	memory@80000000 {
+		device_type = "memory";
+		/* 3 GB [vendor: ro.boot.ddr_size = 3072M] */
+		reg = <0 0x80000000 0 0xc0000000>;
+	};
+
+	reserved-memory {
+		framebuffer_region: framebuffer-region@9e000000 {
+			compatible = "framebuffer";
+			/* [vendor] logobuffer@9e000000 */
+			reg = <0 0x9e000000 0 (720 * 1600 * 4)>;
+			iommu-addresses = <&dpu 0x9e000000 (720 * 1600 * 4)>;
+			no-map;
+		};
+
+		ramoops@fff80000 {
+			compatible = "ramoops";
+			reg = <0 0xfff80000 0 0x40000>;
+			console-size = <0x8000>;
+			record-size = <0x8000>;
+			pmsg-size = <0x8000>;
+		};
+
+		linux,cma {
+			compatible = "shared-dma-pool";
+			size = <0 0x8000000>;
+			reusable;
+			linux,cma-default;
+		};
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+
+		key-power {
+			label = "Power Key";
+			linux,code = <KEY_POWER>;
+			/* [vendor] pmic_eic 1, active low */
+			gpios = <&pmic_eic 1 GPIO_ACTIVE_LOW>;
+			debounce-interval = <2>;
+			wakeup-source;
+		};
+
+		key-volumeup {
+			label = "Volume Up Key";
+			linux,code = <KEY_VOLUMEUP>;
+			/* [vendor] ap_gpio 4, active high */
+			gpios = <&ap_gpio 4 GPIO_ACTIVE_HIGH>;
+			debounce-interval = <2>;
+			wakeup-source;
+		};
+
+		key-volumedown {
+			label = "Volume Down Key";
+			linux,code = <KEY_VOLUMEDOWN>;
+			/* [vendor] ap_gpio 124, active low */
+			gpios = <&ap_gpio 124 GPIO_ACTIVE_LOW>;
+			debounce-interval = <2>;
+			wakeup-source;
+		};
+	};
+
+	bat: battery {
+		compatible = "simple-battery";
+		/* [vendor] KL4: 5000 mAh, 4.4 V max, 3.45 V min, 137 mOhm */
+		charge-full-design-microamp-hours = <5000000>;
+		charge-term-current-microamp = <200000>;
+		constant-charge-voltage-max-microvolt = <4400000>;
+		voltage-min-design-microvolt = <3450000>;
+		factory-internal-resistance-micro-ohms = <137000>;
+		ocv-capacity-celsius = <20>;
+	};
+};
+
+/* No charger node: KL4 uses an SC76930 charger, which has no mainline driver
+ * in this tree. Fuel-gauge still reports capacity; charging state may be
+ * unavailable until a charger driver is added. */
+
+&disp {
+	status = "okay";
+};
+
+&dpu {
+	status = "okay";
+	memory-region = <&framebuffer_region>;
+};
+
+&dsi {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	pan: panel@0 {
+		/* KL4 TD4160, 720x1600. Try the other compatible (djn-boe)
+		 * if the panel does not light up. */
+		compatible = "boe,td4160b-kl4-txd-inx-mipi-hd";
+		reg = <0>;
+		/* [ref] panel reset/power GPIOs: vendor DT encodes them as
+		 * sprd,reset-on-sequence, so these are from the reference board */
+		reset-gpios = <&ap_gpio 50 GPIO_ACTIVE_HIGH>;
+		avdd-gpio = <&ap_gpio 135 GPIO_ACTIVE_HIGH>;
+		avee-gpio = <&ap_gpio 136 GPIO_ACTIVE_HIGH>;
+
+		port {
+			panel_in: endpoint {
+				remote-endpoint = <&dsi_out>;
+			};
+		};
+	};
+};
+
+&dsi_out {
+	remote-endpoint = <&panel_in>;
+};
+
+&gpu {
+	status = "okay";
+	mali-supply = <&vddgpu>;
+};
+
+/* Internal eMMC [vendor: bus-width 8, non-removable, no-sd] */
+&sdio3 {
+	status = "okay";
+	pinctrl-names = "default";
+	vmmc-supply = <&vddemmccore>;
+	bus-width = <8>;
+	non-removable;
+	no-sd;
+	no-sdio;
+};
+
+/* microSD slot [vendor: sdio0, 4-bit, UHS SDR104/SDR50] */
+&sdio0 {
+	status = "okay";
+	vmmc-supply = <&vddsdcore>;
+	vqmmc-supply = <&vddsdio>;
+	/* [vendor] card detect uses an AON syscon, not cd-gpios.
+	 * Omitted here; MMC core will treat the card as always present. */
+	bus-width = <4>;
+	no-sdio;
+	no-mmc;
+	sprd,phy-delay-sd-uhs-sdr104 = <0x7f 0x73 0x72 0x72>;
+	sprd,phy-delay-sd-uhs-sdr50  = <0x6e 0x7f 0x01 0x01>;
+	sprd,phy-delay-sd-highspeed  = <0x7f 0x1a 0x9a 0x9a>;
+	sprd,phy-delay-legacy        = <0x7f 0x1a 0x9a 0x9a>;
+	sd-uhs-sdr104;
+	sd-uhs-sdr50;
+};
+
+/* OmniVision touch [vendor] on SPI3: irq GPIO 16, reset GPIO 145 */
+&spi3 {
+	status = "okay";
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	touchscreen: touchscreen@0 {
+		compatible = "ovti,td4160b";
+		reg = <0>;
+		spi-max-frequency = <9600000>;
+		spi-cpol; /* SPI mode 3 */
+		spi-cpha;
+
+		interrupt-parent = <&ap_gpio>;
+		interrupts = <16 IRQ_TYPE_LEVEL_LOW>;
+		reset-gpios = <&ap_gpio 145 GPIO_ACTIVE_LOW>;
+
+		panel = <&pan>;
+		/* "dsjm-boe" is the closest known firmware set; "default" is
+		 * the fallback if touch does not initialize. */
+		ovti,panel-variant = "dsjm-boe";
+		ovti,power-delay-ms = <200>;
+		ovti,reset-active-ms = <20>;
+		ovti,reset-delay-ms = <200>;
+		ovti,byte-delay-us = <0>;
+		ovti,block-delay-us = <0>;
+		ovti,ubl-max-frequency-hz = <3000000>;
+		ovti,ubl-byte-delay-us = <20>;
+	};
+};
+
+&hsphy {
+	status = "okay";
+	phy-supply = <&vddusb33>;
+};
+
+&usb {
+	status = "okay";
+	dr_mode = "otg";
+	usb-role-switch;
+	role-switch-default-mode = "peripheral";
+
+	port {
+		usb_hs_ep: endpoint {
+			remote-endpoint = <&tcpc_hs_ep>;
+		};
+	};
+};
+
+&pmic_typec_pd {
+	status = "okay";
+
+	connector {
+		compatible = "usb-c-connector";
+		label = "USB-C";
+		data-role = "dual";
+		power-role = "dual";
+		try-power-role = "sink";
+		source-pdos = <PDO_FIXED(5000, 1200, PDO_FIXED_USB_COMM)>;
+		sink-pdos = <PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)>;
+		op-sink-microwatt = <10000000>;
+
+		port {
+			tcpc_hs_ep: endpoint {
+				remote-endpoint = <&usb_hs_ep>;
+			};
+		};
+	};
+};
+
+&sc2730_fgu {
+	status = "okay";
+	monitored-battery = <&bat>;
+};
+
+&uart0 {
+	status = "okay";
+};
+
+&uart1 {
+	status = "okay";
+};
+
+/*
+ * No EL3 monitor exists when this kernel is RAM-booted from FDL1.
+ *
+ * BROM runs FDL1 at EL3; our stub erets to EL2 and never installs PSCI
+ * handlers. `psci_dt_init()` is called from setup_arch() *before* console_init,
+ * and its first action is an SMC (PSCI_VERSION) that traps into an empty EL3
+ * vector -> silent hang with no console, no ramoops and therefore no evidence
+ * anywhere. Removing the node keeps the kernel from issuing SMC at all.
+ *
+ * enable-method = "psci" stays on the CPUs so cpu_ops resolves to the static
+ * psci_cpu_ops; cpu_psci_cpu_prepare() then fails gracefully ("no cpu_on
+ * method") and the kernel continues single-core (maxcpus=1).
+ */
+/ {
+	/delete-node/ psci;
+};
+
+/* PSCI idle states would call CPU_SUSPEND through the same empty EL3. */
+&cpu0 { /delete-property/ cpu-idle-states; };
+&cpu1 { /delete-property/ cpu-idle-states; };
+&cpu2 { /delete-property/ cpu-idle-states; };
+&cpu3 { /delete-property/ cpu-idle-states; };
+&cpu4 { /delete-property/ cpu-idle-states; };
+&cpu5 { /delete-property/ cpu-idle-states; };
+&cpu6 { /delete-property/ cpu-idle-states; };
+&cpu7 { /delete-property/ cpu-idle-states; };

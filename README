@@ -1,0 +1,10 @@
+KL4 mainline Linux kernel
+=========================
+
+This is a fork of the Unisoc UMS9230 mainline kernel work, built specifically
+for the TECNO POP 9 (KL4). The phone runs on a Unisoc UMS9230 SoC with a
+Mali-G57 GPU, and this tree carries the device tree and driver fixes needed to
+boot Linux on it.
+
+The purpose is to get Plasma Mobile running as a complete daily use system,
+from the display and touch panel down to the modem, camera and audio.
