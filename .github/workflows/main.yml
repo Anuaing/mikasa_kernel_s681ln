@@ -25,6 +25,7 @@ jobs:
       # host, and the arm64 inline asm dies with
       # "unknown register name 'x0' in asm" in asm/atomic_lse.h.
       MAKE_ARGS: LLVM=1 LLVM_IAS=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- O=out
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,7 +56,7 @@ jobs:
           # glibc multilib header ('bits/libc-header-start.h',
           # 'bits/wordsize.h').  See the comment in usr/include/Makefile.
           sudo apt-get install -y flex bison bc cpio libssl-dev xz-utils dwarves \
-            libc6-dev-arm64-cross zip lftp
+            libc6-dev-arm64-cross zip sshpass rsync
 
       - name: Fetch the reference toolchain (clang-r416183b)
         run: |
@@ -95,7 +96,9 @@ jobs:
         run: |
           : "${SOURCEFORGE_USER:?SOURCEFORGE_USER secret is required}"
           : "${SOURCEFORGE_PASSWORD:?SOURCEFORGE_PASSWORD secret is required}"
-          ZIP=$(ls -1 MIKASA-Ums9230-S681LN-Kernel-*-flashable.zip)
-          lftp -u "$SOURCEFORGE_USER,$SOURCEFORGE_PASSWORD" \
-            -e "set sftp:auto-confirm yes; set xfer:clobber on; mkdir -p /home/frs/project/noophyy/KERNEL/S681LN; cd /home/frs/project/noophyy/KERNEL/S681LN/; put '$ZIP'; bye" \
-            sftp://web.sourceforge.net
+          ZIP=$(ls -1 MIKASA-Ums9230-S681LN-Kernel-*-flashable.zip | head -n 1)
+
+          sshpass -p "$SOURCEFORGE_PASSWORD" rsync -avP \
+            -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=30" \
+            "$ZIP" \
+            "${SOURCEFORGE_USER}@frs.sourceforge.net:/home/frs/project/noophyy/KERNEL/S681LN/"
