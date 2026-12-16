@@ -22,6 +22,17 @@ config ANDROID_VSOC
 	  a 'cuttlefish' Android image inside QEmu. The driver interacts with
 	  a QEmu ivshmem device. If built as a module, it will be called vsoc.
 
+config ANDROID_LOW_MEMORY_KILLER
+	bool "Android Low Memory Killer"
+	default n
+	help
+	  Kill processes based on the priority of the process (oom_adj) with
+	  the highest oom_score_adj, when the free memory drops below a
+	  threshold (minfree). Userspace lmkd/PSI is the modern Android
+	  mechanism; this kernel LMK is kept as an additional aggressive
+	  killer configurable via
+	  /sys/module/lowmemorykiller/parameters/{adj,minfree}.
+
 config RCC
 tristate "RAM Compress and Clean"
 	depends on SYSFS && SWAP
