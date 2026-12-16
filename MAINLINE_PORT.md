@@ -78,6 +78,20 @@ scripts/build-s681ln.sh all
 Set `JOBS`, `OUT`, `CROSS`, `CCACHE_DIR`, or `CCACHE_MAXSIZE` in the
 environment when a different build layout is needed.
 
+## CI
+
+`.github/workflows/mainline.yml` builds on pushes and pull requests targeting
+`mainline`, and can also be started manually. It installs the cross GCC
+toolchain, restores ccache, runs the same build helper with `-j$(nproc)`, and
+uploads a checksummed archive containing:
+
+- `Image`
+- `ums9230-s681ln.dtb`
+- all loadable modules
+
+The downstream SourceForge flashable-zip upload is intentionally not part of
+this branch.
+
 ## Verification performed
 
 - `s681ln_defconfig` generates cleanly with the cross GCC toolchain.

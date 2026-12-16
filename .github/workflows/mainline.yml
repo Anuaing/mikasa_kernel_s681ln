@@ -1,0 +1,80 @@
+name: Build S681LN mainline kernel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ mainline ]
+  pull_request:
+    branches: [ mainline ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: s681ln-mainline-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MAKE_OUT: out-s681ln
+  CCACHE_DIR: /tmp/ccache-s681ln
+  CCACHE_MAXSIZE: 8G
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ccache flex bison bc cpio libssl-dev xz-utils libelf-dev \
+            dwarves gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            libc6-dev-arm64-cross
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-s681ln-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            ccache-s681ln-${{ runner.os }}-
+
+      - name: Build
+        id: build
+        run: |
+          scripts/build-s681ln.sh defconfig
+          KVER=$(cat "$MAKE_OUT/include/config/kernel.release")
+          echo "kernelrelease=$KVER" >> "$GITHUB_OUTPUT"
+          echo "artifact=s681ln-mainline-${KVER//+/p}" >> "$GITHUB_OUTPUT"
+          scripts/build-s681ln.sh all
+          ccache -s
+
+      - name: Package artifacts
+        run: |
+          KVER=${{ steps.build.outputs.kernelrelease }}
+          ARTIFACT=${{ steps.build.outputs.artifact }}
+          mkdir -p dist
+          cp "$MAKE_OUT/arch/arm64/boot/Image" dist/
+          cp "$MAKE_OUT/arch/arm64/boot/dts/sprd/ums9230-s681ln.dtb" dist/
+          (
+            cd "$MAKE_OUT"
+            find . -name '*.ko' -print0 | tar --null -T - -czf "$GITHUB_WORKSPACE/dist/modules-$KVER.tar.gz"
+          )
+          tar -czf "dist/$ARTIFACT.tar.gz" -C dist \
+            Image ums9230-s681ln.dtb "modules-$KVER.tar.gz"
+          sha256sum "dist/$ARTIFACT.tar.gz" > dist/SHA256SUMS
+          cat dist/SHA256SUMS
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.build.outputs.artifact }}
+          path: |
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
