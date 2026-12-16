@@ -51,7 +51,11 @@
 #define MODULE_PARAM_PREFIX "rcupdate."
 
 #ifndef CONFIG_TINY_RCU
-extern int rcu_expedited; /* from sysctl */
+/*
+ * Always expedite grace periods for low-latency interactive workloads;
+ * keep the boot-time defaults in sync with the sysfs-visible knobs.
+ */
+int rcu_expedited = 1;
 module_param(rcu_expedited, int, 0);
 extern int rcu_normal; /* from sysctl */
 module_param(rcu_normal, int, 0);
@@ -190,8 +194,9 @@ EXPORT_SYMBOL_GPL(rcu_unexpedite_gp);
 void rcu_end_inkernel_boot(void)
 {
 	rcu_unexpedite_gp();
-	if (rcu_normal_after_boot)
-		WRITE_ONCE(rcu_normal, 1);
+	/* Never fall back to normal (non-expedited) GPs after boot. */
+	rcu_normal_after_boot = 0;
+	WRITE_ONCE(rcu_normal, 0);
 }
 
 #endif /* #ifndef CONFIG_TINY_RCU */
