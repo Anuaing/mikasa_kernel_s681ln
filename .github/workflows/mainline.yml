@@ -48,7 +48,7 @@ jobs:
         id: build
         run: |
           scripts/build-s681ln.sh defconfig
-          KVER=$(cat "$MAKE_OUT/include/config/kernel.release")
+          KVER=$(scripts/build-s681ln.sh kernelrelease)
           echo "kernelrelease=$KVER" >> "$GITHUB_OUTPUT"
           echo "artifact=s681ln-mainline-${KVER//+/p}" >> "$GITHUB_OUTPUT"
           scripts/build-s681ln.sh all

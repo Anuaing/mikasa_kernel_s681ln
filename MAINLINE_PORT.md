@@ -71,6 +71,7 @@ The build helper uses every available CPU through `nproc`, keeps output in
 
 ```sh
 scripts/build-s681ln.sh defconfig
+scripts/build-s681ln.sh kernelrelease
 scripts/build-s681ln.sh dtbs
 scripts/build-s681ln.sh all
 ```

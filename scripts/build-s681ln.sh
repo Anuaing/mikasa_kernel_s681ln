@@ -12,6 +12,7 @@
 #   $0 Image
 #   $0 dtbs
 #   $0 modules
+#   $0 kernelrelease
 #   $0 all
 #   $0 clean
 
@@ -33,9 +34,15 @@ export CCACHE_COMPILERCHECK=content
 export CCACHE_NOHASHDIR=1
 export CCACHE_MAXSIZE
 
+QUIET=0
+
 case "${1:-}" in
 	defconfig)
 		set -- s681ln_defconfig
+		;;
+	kernelrelease)
+		set -- kernelrelease
+		QUIET=1
 		;;
 	all)
 		set -- Image dtbs modules
@@ -44,14 +51,16 @@ case "${1:-}" in
 		set -- clean
 		;;
 	"")
-		echo "usage: $0 {defconfig|Image|dtbs|modules|all|clean}" >&2
+		echo "usage: $0 {defconfig|Image|dtbs|modules|kernelrelease|all|clean}" >&2
 		exit 2
 		;;
 esac
 
-echo "out:   $OUT"
-echo "jobs:  $JOBS"
-echo "cache: $CCACHE_DIR ($(ccache -s 2>/dev/null | sed -n 's/^cache size  *//p' | head -1))"
+if [ "$QUIET" -eq 0 ]; then
+	echo "out:   $OUT"
+	echo "jobs:  $JOBS"
+	echo "cache: $CCACHE_DIR ($(ccache -s 2>/dev/null | sed -n 's/^cache size  *//p' | head -1))"
+fi
 cd "$ROOT"
 make -s O="$OUT" ARCH=arm64 CROSS_COMPILE="$CROSS" \
 	CC="ccache ${CROSS}gcc" HOSTCC="ccache gcc" -j"$JOBS" "$@"
