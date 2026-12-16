@@ -55,7 +55,7 @@ jobs:
           # glibc multilib header ('bits/libc-header-start.h',
           # 'bits/wordsize.h').  See the comment in usr/include/Makefile.
           sudo apt-get install -y flex bison bc cpio libssl-dev xz-utils dwarves \
-            libc6-dev-arm64-cross zip
+            libc6-dev-arm64-cross zip lftp
 
       - name: Fetch the reference toolchain (clang-r416183b)
         run: |
@@ -80,14 +80,6 @@ jobs:
         run: |
           make $MAKE_ARGS -j$(nproc) Image
 
-      - name: Build device tree blobs
-        run: |
-          make $MAKE_ARGS -j$(nproc) BSP_BUILD_FAMILY=qogirl6 BSP_BUILD_DT_OVERLAY=y BSP_BUILD_ANDROID_OS=y dtbs
-
-      - name: Build modules
-        run: |
-          make $MAKE_ARGS -j$(nproc) modules
-
       # Turns the kernel Image into a single AnyKernel3 zip that flashes
       # ONLY the Image into boot (no modules, no dtbo).
       - name: Package flashable zip
@@ -96,26 +88,14 @@ jobs:
           echo "kernelrelease: $KVER"
           bash .github/scripts/make-flashable.sh "$KVER" out
 
-      - name: Upload flashable zip
-        uses: actions/upload-artifact@v4
-        with:
-          name: flashable-zip-MIKASA-${{ github.sha }}
-          path: MIKASA-Ums9230-S681LN-Kernel-*-flashable.zip
-          if-no-files-found: error
-
-      - name: Upload build output
-        uses: actions/upload-artifact@v4
-        with:
-          name: kernel-MIKASA-${{ github.sha }}
-          path: |
-            out/arch/arm64/boot/Image
-            out/arch/arm64/boot/dts/sprd/ums9230-s681ln-overlay.dtbo
-            out/arch/arm64/boot/dts/sprd/ums9230.dtb
-          if-no-files-found: warn
-
-      - name: Upload modules
-        uses: actions/upload-artifact@v4
-        with:
-          name: kernel-modules-MIKASA-${{ github.sha }}
-          path: out/**/*.ko
-          if-no-files-found: warn
+      - name: Upload flashable zip to SourceForge
+        env:
+          SOURCEFORGE_USER: ${{ secrets.SOURCEFORGE_USER }}
+          SOURCEFORGE_PASSWORD: ${{ secrets.SOURCEFORGE_PASSWORD }}
+        run: |
+          : "${SOURCEFORGE_USER:?SOURCEFORGE_USER secret is required}"
+          : "${SOURCEFORGE_PASSWORD:?SOURCEFORGE_PASSWORD secret is required}"
+          ZIP=$(ls -1 MIKASA-Ums9230-S681LN-Kernel-*-flashable.zip)
+          lftp -u "$SOURCEFORGE_USER,$SOURCEFORGE_PASSWORD" \
+            -e "set sftp:auto-confirm yes; set xfer:clobber on; mkdir -p /home/frs/project/noophyy/KERNEL/S681LN; cd /home/frs/project/noophyy/KERNEL/S681LN/; put '$ZIP'; bye" \
+            sftp://web.sourceforge.net
