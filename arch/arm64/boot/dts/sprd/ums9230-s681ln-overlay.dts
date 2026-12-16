@@ -1,0 +1,474 @@
+/dts-v1/;
+/plugin/;
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/arm-gic.h>
+#include <dt-bindings/clock/sprd,ums9230-clk.h>
+#include <dt-bindings/mfd/sprd,sc2730-regs.h>
+#include <dt-bindings/mfd/sprd,sc2730-mask.h>
+#include <dt-bindings/usb/pd.h>
+#include "lcd/lcd_nt37705_tm_mipi_fhdp.dtsi"
+
+/ {
+
+	model = "Spreadtrum UMS9230 1H10 Board";
+	compatible = "sprd,ums9230-1h10";
+	sprd,sc-id = "ums9230 S681LN 1000";
+
+	fragment {
+		target-path = "/";
+		__overlay__ {
+			#address-cells = <2>;
+			#size-cells = <2>;
+
+			pwm_backlight: sprd_backlight {
+				compatible = "sprd,sharkl6-backlight";
+				pwms = <&pwms 2 40000>;
+				pwm-names = "backlight";
+				sprd,max-brightness-level = <0x39c>;
+				default-brightness-level = <0x106>;
+				sprd,brightness-scale = <0x3ff>;
+				brightness-levels = <0x00 0x03 0x04 0x05 0x06 0x07 0x08 0x09 0x0a 0x0b 0x0c 0x0d 0x0e 0x10 0x11 0x12 0x13 0x14 0x15 0x16 0x17 0x18 0x19 0x1a 0x1b 0x1c 0x1d 0x1f 0x21 0x23 0x25 0x27 0x29 0x2b 0x2d 0x2f 0x30 0x32 0x34 0x36 0x38 0x3a 0x3c 0x3e 0x40 0x43 0x45 0x48 0x4a 0x4c 0x4e 0x50 0x52 0x54 0x56 0x58 0x5a 0x5c 0x5e 0x60 0x62 0x64 0x66 0x68 0x6b 0x6d 0x70 0x72 0x74 0x76 0x78 0x7a 0x7c 0x7e 0x80 0x82 0x84 0x86 0x88 0x8a 0x8c 0x8e 0x90 0x93 0x95 0x97 0x9a 0x9c 0x9e 0xa0 0xa2 0xa4 0xa6 0xa8 0xaa 0xac 0xaf 0xb2 0xb5 0xb8 0xbb 0xbe 0xc1 0xc4 0xc7 0xcb 0xcd 0xd0 0xd3 0xd6 0xd9 0xdc 0xdf 0xe2 0xe5 0xea 0xed 0xf0 0xf3 0xf7 0xfa 0xfd 0x100 0x103 0x107 0x10a 0x10d 0x10e 0x112 0x115 0x118 0x11b 0x11f 0x122 0x126 0x129 0x12c 0x12f 0x133 0x136 0x13a 0x13e 0x145 0x149 0x14e 0x153 0x154 0x157 0x15b 0x15e 0x162 0x166 0x16d 0x171 0x176 0x17c 0x17e 0x181 0x185 0x188 0x18c 0x190 0x197 0x19b 0x1a0 0x1a6 0x1aa 0x1ae 0x1b2 0x1b6 0x1ba 0x1be 0x1c4 0x1c9 0x1cc 0x1d0 0x1d6 0x1da 0x1e0 0x1e6 0x1ec 0x1f2 0x1f8 0x1fc 0x200 0x204 0x20a 0x20f 0x214 0x218 0x21c 0x221 0x226 0x22b 0x231 0x238 0x23e 0x243 0x248 0x24d 0x252 0x258 0x25d 0x262 0x267 0x26c 0x271 0x276 0x27b 0x281 0x287 0x28c 0x291 0x296 0x29b 0x2a1 0x2b0 0x2b6 0x2bc 0x2c2 0x2c8 0x2cc 0x2d0 0x2d5 0x2da 0x2df 0x2e4 0x2ea 0x2f0 0x2f6 0x2fc 0x302 0x308 0x30e 0x316 0x31e 0x323 0x32a 0x331 0x339 0x340 0x348 0x34d 0x352 0x357 0x35d 0x362 0x368 0x36e 0x374 0x37a 0x380 0x387 0x38f 0x396 0x39c>;
+			};
+
+			fingerprint@0 {
+				compatible = "goodix,goodix-fp";
+				fp-gpio-reset = <&ap_gpio 169 GPIO_ACTIVE_HIGH>;
+				fp-gpio-irq = <&eic_async 29 GPIO_ACTIVE_HIGH>;
+				fp-gpio-pwr = <&ap_gpio 149 GPIO_ACTIVE_HIGH>;
+			};
+
+			gpio-keys {
+				compatible = "gpio-keys";
+
+				key-volumedown {
+					label = "Volume Down Key";
+					linux,code = <KEY_VOLUMEDOWN>;
+					gpios = <&ap_gpio 124 GPIO_ACTIVE_LOW>;
+					debounce-interval = <2>;
+					wakeup-source;
+				};
+
+				key-volumeup {
+					label = "Volume Up Key";
+					linux,code = <KEY_VOLUMEUP>;
+					gpios = <&pmic_eic 4 GPIO_ACTIVE_HIGH>;
+					debounce-interval = <2>;
+					wakeup-source;
+				};
+
+				key-power {
+					label = "Power Key";
+					linux,code = <KEY_POWER>;
+					gpios = <&pmic_eic 1 GPIO_ACTIVE_LOW>;
+					debounce-interval = <2>;
+					wakeup-source;
+				};
+			};
+
+			bat: battery {
+				compatible = "simple-battery";
+				charge-full-design-microamp-hours = <0x4c4b40>;
+				charge-term-current-microamp = <0x30d40>;
+				constant-charge-voltage-max-microvolt = <0x432380>;
+				fullbatt-voltage-offset-microvolt = <0xafc8>;
+				factory-internal-resistance-micro-ohms = <0x23a50>;
+				voltage-min-design-microvolt = <0x34a490>;
+				fast-charge-threshold-microvolt = <0x3e8fa0>;
+				fullbatt-voltage = <0x421210>;
+				fullbatt-current = <0x30d40>;
+				first-fullbatt-current = <150000>;
+				fullbatt-track-end-vol = <0x418958>;
+				fullbatt-track-end-cur = <0x1fbd0>;
+				first-calib-voltage = <0x3567e0>;
+				first-calib-capacity = <0x1e>;
+				ir-us-upper-limit-microvolt = <0x44aa20>;
+				ir-cv-offset-microvolt = <0x2710>;
+				ir-rc-micro-ohms = <0x4e20>;
+				ocv-capacity-celsius = <0x14>;
+				ocv-capacity-table-0 = <0x4313e0 0x64 0x41eee8 0x5f 0x410870 0x5a 0x4029c8 0x55 0x3f52f0 0x50 0x3e83e8 0x4b 0x3dd420 0x46 0x3cd250 0x41 0x3c41c8 0x3c 0x3b8260 0x37 0x3aedf0 0x32 0x3a8090 0x2d 0x3a2e88 0x28 0x39e450 0x23 0x39a9b8 0x1e 0x3976f0 0x19 0x393488 0x14 0x38d6c8 0x0f 0x3851f8 0x0a 0x381b48 0x05 0x33e140 0x00>;
+				voltage-temp-table = <0x23df98 0x320 0x2260c8 0x352 0x20b318 0x384 0x1eda70 0x3b6 0x1ce670 0x3e8 0x1adb00 0x41a 0x18bff0 0x44c 0x16a0f8 0x47e 0x148db8 0x4b0 0x128e00 0x4e2 0x10a5b8 0x514 0xee098 0x546 0xd32e8 0x578 0xbb800 0x5aa 0xa50a0 0x5dc 0x91ff0 0x60e 0x802c8 0x640 0x71480 0x672>;
+				capacity-temp-table = <0x32 0x64 0x19 0x64 0x0a 0x62 0x00 0x5b 0xfffffff6 0x46>;
+				resistance-temp-table = <0x32 0x44 0x19 0x64 0x0a 0xb1 0x00 0x16f 0xfffffff6 0x2ae>;
+				charge-sdp-current-microamp = <0x7a120 0x7a120>;
+				charge-dcp-current-microamp = <0x1e8480 0x1b7740>;
+				charge-cdp-current-microamp = <0x16e360 0x16e360>;
+				charge-unknown-current-microamp = <0xf4240 0xf4240>;
+				charge-18wmax-current-microamp = <0x3567e0 0x249f00>;
+				charge-qc2p0-current-microamp = <0x3567e0 0x1e8480>;
+				charge-pe2p0-current-microamp = <0x3567e0 0x1e8480>;
+				charge-pd-current-microamp = <0x3567e0 0x1e8480>;
+				cap-calib-energy-density-ocv-table = <0x331df0 0x39fbc0 0x3f52f0 0x426030>;
+				cap-track-energy-density-ocv-table = <0x33e140 0x38cb10>;
+				dcp-jeita-temp-table = <0x3e8 0x406 0x00 0x432380 0x47e 0x49c 0xf4240 0x432380 0x5aa 0x596 0x1e8480 0x432380 0x60e 0x5dc 0x16e360 0x3e8fa0>;
+				sdp-jeita-temp-table = <0x3e8 0x406 0x00 0x432380 0x47e 0x49c 0x7a120 0x432380 0x5aa 0x596 0x7a120 0x432380 0x60e 0x5dc 0x7a120 0x3e8fa0>;
+				cdp-jeita-temp-table = <0x3e8 0x406 0x00 0x432380 0x47e 0x49c 0xaae60 0x432380 0x5aa 0x596 0x16e360 0x432380 0x60e 0x5dc 0xaae60 0x3e8fa0>;
+				unknown-jeita-temp-table = <0x3e8 0x406 0x00 0x432380 0x47e 0x49c 0xaae60 0x432380 0x5aa 0x596 0xf4240 0x432380 0x60e 0x5dc 0xaae60 0x3e8fa0>;
+				fchg-18wmax-jeita-temp-table = <0x3e8 0x406 0x00 0x432380 0x47e 0x49c 0xf4240 0x432380 0x5aa 0x596 0x3567e0 0x432380 0x60e 0x5e6 0x16e360 0x3e8fa0>;
+				fchg-qc2p0-jeita-temp-table = <0x3e8 0x406 0x00 0x432380 0x47e 0x49c 0xf4240 0x432380 0x5aa 0x596 0x3567e0 0x432380 0x60e 0x5e6 0x16e360 0x3e8fa0>;
+				fchg-pe2p0-jeita-temp-table = <0x3e8 0x406 0x00 0x432380 0x47e 0x49c 0xf4240 0x432380 0x5aa 0x596 0x3567e0 0x432380 0x60e 0x5e6 0x16e360 0x3e8fa0>;
+				fchg-pd-jeita-temp-table = <0x3e8 0x406 0x00 0x432380 0x47e 0x49c 0xf4240 0x432380 0x5aa 0x596 0x3567e0 0x432380 0x60e 0x5e6 0x16e360 0x401640>;
+				force-jeita-status = <0x02>;
+			};
+
+			charger-manager {
+				status = "okay";
+				compatible = "charger-manager";
+				cm-name = "battery";
+				cm-poll-mode = <0x02>;
+				cm-poll-interval = <0x3a98>;
+				cm-battery-stat = <0x02>;
+				cm-fullbatt-vchkdrop-ms = <0x7530>;
+				cm-fullbatt-vchkdrop-volt = <0x2710>;
+				cm-fullbatt-capacity = <0x64>;
+				call-limit;
+				call-limit-cur = <500000>;
+				cm-num-chargers = <0x01>;
+				cm-chargers = "tran_charger";
+				cm-fuel-gauge = "sc27xx-fgu";
+				cm-battery-cold = <0xc8>;
+				cm-battery-cold-in-minus;
+				cm-battery-hot = <0x320>;
+				cm-battery-temp-diff = <0x32>;
+				cm-charging-max = <0x1499700>;
+				cm-discharging-max = <0x2932e0>;
+				cm-wdt-interval = <0x3c>;
+				cm-shutdown-voltage = <0x2f4d60>;
+				cm-tickle-time-out = <0x5dc>;
+				cm-one-cap-time = <0x1e>;
+				cm-thermal-zone = "board-thmzone";
+				cm-charge-voltage-max = <0x5e9ac0>;
+				cm-charge-voltage-drop = <0x30d40>;
+				cm-fast-18wmax-charge-voltage-max = <0x9ba3c0>;
+				cm-fast-18wmax-charge-voltage-drop = <0x61a80>;
+				cm-fast-qc2p0-charge-voltage-max = <0x9ba3c0>;
+				cm-fast-qc2p0-charge-voltage-drop = <0x61a80>;
+				cm-fast-pe2p0-charge-voltage-max = <0x9ba3c0>;
+				cm-fast-pe2p0-charge-voltage-drop = <0x61a80>;
+				cm-fast-pd-charge-voltage-max = <0x9ba3c0>;
+				cm-fast-pd-charge-voltage-drop = <0x61a80>;
+				cm-cap-remap-table = <0x01 0x02 0x03 0x02 0x03 0x02 0x62 0x63 0x02 0x63 0x64 0x03>;
+				sprd,support-fchg;
+				sprd,pd-fixed-max-microwatt = <0x112a880>;
+				sprd,customized-fchg-psy = "tran_charger";
+				monitored-battery = <&bat>;
+				cm-keep-awake;
+				phys = <&hsphy>;
+				extcon = <&pmic_typec &pmic_pd>;
+				pd-extcon-enable;
+			};
+
+			tran_charger {
+				compatible = "tran_charger";
+				chargers = "sgm41516_charger\0eta6937_charger";
+				phys = <&hsphy>;
+				monitored-battery = <&bat>;
+				fchg_support;
+				vddusb33_support;
+				fchg_detect_delay = <0x01>;
+				fchg_hw_type = <0x00>;
+				fchg_cur_enter_threshold = <0x124f80>;
+				fchg_cur_exit_threshold = <0xf4240>;
+				fchg_cap_enter_threshold = <0x37f>;
+				fchg_cap_exit_threshold = <0x384>;
+				pd_max_power = <0x112a880>;
+				vol-table = <0x08 0x7270e0 0x895440 0x09 0x895440 0x118c30 0x0a 0x895440 0x118c30 0x0b 0x895440 0x118c30>;
+				vindpm-table-0 = <0x432380 0x44aa20>;
+				vindpm-table-1 = <0x432380 0x44aa20>;
+				vindpm-table-2 = <0x432380 0x44aa20>;
+				vindpm-table-3 = <0x432380 0x44aa20>;
+				tran-thermal-zone = "board-thmzone";
+				fchg-boardtemp-cur = <0x2c 0x155cc0 0x2d 0x124f80 0x2e 0xcd140>;
+				fchg-chg-set-table0 = <0x08 0x186a00 0x10c8e0 0x44d130 0x67c280 0x09 0x19f0a0 0xf4240 0x44d130 0x7a1200 0x0b 0x19f0a0 0xf4240 0x44d130 0x7a1200 0x0c 0x19f0a0 0xf4240 0x44d130 0x7a1200>;
+				fchg-chg-set-table1 = <0x08 0x1cfde0 0x13d620 0x4657d0 0x64b540 0x09 0x1b7740 0xf4240 0x4657d0 0x7704c0 0x0b 0x1b7740 0xf4240 0x4657d0 0x7704c0 0x0c 0x19f0a0 0xf4240 0x4657d0 0x7704c0>;
+				high_Efficiency_ic = [01];
+				iindpm_deta = <0x30d40>;
+				ichg_deta = <0x493e0>;
+			};
+
+			tboard_thermistor: thermal-sensor {
+				compatible = "generic-adc-thermal";
+				#thermal-sensor-cells = <0x00>;
+				io-channels = <&pmic_adc 1>;
+				io-channel-names = "sensor-channel";
+				temperature-lookup-table = <0xffff64c2 0x46b 0xffff8baf 0x456 0xffffb3e8 0x432 0xffffedb9 0x3d7 0x277e 0x346 0x60e5 0x28e 0xaf7a 0x19d 0xd677 0x13c 0xfd7f 0xee 0x12484 0xb2 0x14b93 0x85 0x172a3 0x64 0x199b0 0x4b 0x1c0c9 0x39 0x1e7c8 0x2b>;
+			};
+
+			pa_thermistor: pa-sensor {
+				compatible = "generic-adc-thermal";
+				#thermal-sensor-cells = <0x00>;
+				io-channels = <&pmic_adc 2>;
+				io-channel-names = "sensor-channel";
+				temperature-lookup-table = <0xffff64c2 0x46b 0xffff8baf 0x456 0xffffb3e8 0x432 0xffffedb9 0x3d7 0x277e 0x346 0x60e5 0x28e 0xaf7a 0x19d 0xd677 0x13c 0xfd7f 0xee 0x12484 0xb2 0x14b93 0x85 0x172a3 0x64 0x199b0 0x4b 0x1c0c9 0x39 0x1e7c8 0x2b>;
+			};
+
+			chg_thermistor: chg-sensor {
+				compatible = "generic-adc-thermal";
+				#thermal-sensor-cells = <0x00>;
+				io-channels = <&pmic_adc 4>;
+				io-channel-names = "sensor-channel";
+				temperature-lookup-table = <0xffff64c2 0x46b 0xffff8baf 0x456 0xffffb3e8 0x432 0xffffedb9 0x3d7 0x277e 0x346 0x60e5 0x28e 0xaf7a 0x19d 0xd677 0x13c 0xfd7f 0xee 0x12484 0xb2 0x14b93 0x85 0x172a3 0x64 0x199b0 0x4b 0x1c0c9 0x39 0x1e7c8 0x2b>;
+			};
+
+			sprd_uid {
+				compatible = "sprd-uid";
+				nvmem-cells = <&uid_start>, <&uid_end>;
+				nvmem-cell-names = "uid_start", "uid_end";
+			};
+
+			tran_touch {
+				compatible = "transsion,touch";
+				supplier-num = <1>;
+				supplier-vendor-0 = "TM";
+				supplier-0 = "lcd_nt37705_tm_mipi_fhdp, focaltech, ft3681";
+			};
+		};
+	};
+};
+
+&chosen {
+	bootargs_ext = "androidboot.hardware=S681LN androidboot.dtbo_idx=0";
+};
+
+&reserved_memory {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	wcn_reserved: wcn-mem@87000000 {
+		reg = <0x0 0x87000000 0x0 0x00800000>;
+	};
+
+	logo_reserved: logobuffer@9e000000 {
+		reg = <0x0 0x9e000000 0x0 0x00ab0000>;
+	};
+
+	fd_reserved: faceid-mem@ffa70000 {
+		reg = <0x0 0xffa70000 0x0 0x00500000>;
+	};
+};
+
+&thm_zone {
+	pa_thmzone: pa-thmzone {
+		polling-delay-passive = <0>;
+		polling-delay = <0>;
+		thermal-sensors = <&pa_thermistor>;
+	};
+
+	chg_thmzone: chg-thmzone {
+		polling-delay-passive = <0>;
+		polling-delay = <0>;
+		thermal-sensors = <&chg_thermistor>;
+	};
+
+	bd_thmzone: board-thmzone {
+		polling-delay-passive = <0>;
+		polling-delay = <0>;
+		thermal-sensors = <&tboard_thermistor>;
+	};
+};
+
+&i2c3 {
+	status = "okay";
+	clock-frequency = <400000>;
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	transsion-touchscreen@38 {
+		status = "okay";
+		reg = <0x38>;
+		compatible = "adaptive-touchscreen", "focaltech,fts";
+		vtouch-supply = <&vddldo1>;
+		focaltech,reset-gpio = <&ap_gpio 145 GPIO_ACTIVE_HIGH>;
+		focaltech,irq-gpio = <&eic_async 16 GPIO_ACTIVE_HIGH>;
+		focaltech,avdd-gpio = <&ap_gpio 112 GPIO_ACTIVE_HIGH>;
+		focaltech,display-coords = <0 0 1080 2400>;
+		focaltech,max-touch-number = <10>;
+	};
+};
+
+&i2c5 {
+	status = "okay";
+	clock-frequency = <400000>;
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	sgm41516: sgm41516@6b {
+		compatible = "sgm41516_chg";
+		reg = <0x6b>;
+		phys = <&hsphy>;
+		monitored-battery = <&bat>;
+		status = "okay";
+		extcon = <&extcon_gpio>;
+
+		vddvbus: otg-vbus {
+			regulator-name = "vddusb33";
+		};
+	};
+
+	second_switch_ic: second_swich_ic@6a {
+		compatible = "eta,eta6937_chg", "bigmtech,sd76930";
+		reg = <0x6a>;
+		phys = <&hsphy>;
+		terminate_ic;
+		monitored-battery = <&bat>;
+		status = "okay";
+		charge,chg-enable-gpios = <&ap_gpio 148 GPIO_ACTIVE_HIGH>;
+		bigm,vlimit_mv = <4500>;
+		bigm,ilimit_ma = <1200>;
+		bigm,vsysmin_mv = <3400>;
+		bigm,cc_ma = <1200>;
+		bigm,cv_mv = <4400>;
+		bigm,pre_ma = <540>;
+		bigm,eoc_ma = <240>;
+		bigm,rechg_mv = <100>;
+		bigm,target_hv = <0>;
+	};
+};
+
+&hsphy {
+	vdd-supply = <&vddusb33>;
+	extcon = <&extcon_gpio>;
+	sprd,hsphy-device-eye-pattern = <0x0663d1c0>;
+	sprd,hsphy-host-eye-pattern = <0x67bd1c0>;
+	status = "okay";
+};
+
+&usb {
+	extcon = <&extcon_gpio &pmic_typec>;
+	vbus-supply = <&vddvbus>;
+	status = "okay";
+};
+
+&sprd_headset {
+	status = "okay";
+	extcon = <&extcon_gpio>;
+	mic-gpios = <&ap_gpio 175 GPIO_ACTIVE_HIGH>;
+	lr-gpios = <&ap_gpio 172 GPIO_ACTIVE_HIGH>;
+	sprd,3pole-adc-threshold = <112>;
+};
+
+&vddldo0 {
+	regulator-always-on;
+};
+
+&pmic_fgu {
+	monitored-battery = <&bat>;
+	sprd,calib-resistance-micro-ohms = <10000>;
+	sprd,comp-resistance-mohm = <30>;
+	fgu-capacity-track;
+	phys = <&hsphy>;
+	sprd,relax-counter-threshold = <580>;
+	sprd,relax-current-threshold = <30>;
+	sprd,capacity-sleep-calibration;
+	sprd,capacity-boot-calibration;
+	sprd,capacity-charge-cycle;
+	sprd,basp;
+	io-channels = <&pmic_adc 4>, <&pmic_adc 14>;
+	io-channel-names = "bat-temp", "charge-vol";
+};
+
+&panel {
+	vci_3v-gpio = <&ap_gpio 152 GPIO_ACTIVE_HIGH>;
+	vlcm_1v35-gpio = <&ap_gpio 114 GPIO_ACTIVE_HIGH>;
+	reset-gpio = <&ap_gpio 50 GPIO_ACTIVE_HIGH>;
+	bias_sgm3849_en-gpio = <&ap_gpio 165 GPIO_ACTIVE_HIGH>;
+};
+
+&dpu {
+	sprd,logo-memory = <&logo_reserved>;
+};
+
+&pmic_fchg {
+	status = "okay";
+	sprd,input-voltage-microvolt = <5000000>;
+};
+
+&pmic_pd {
+	status = "okay";
+
+	usb_con: connector {
+		compatible = "usb-c-connector";
+		label = "USB-C";
+		power-role = "dual";
+		try-power-role = "sink";
+		source-pdos = <PDO_FIXED(5000, 400, PDO_FIXED_USB_COMM)>;
+		sink-pdos = <PDO_FIXED(5000, 3000, PDO_FIXED_USB_COMM)
+			     PDO_PPS_APDO(3300, 11000, 3000)>;
+		op-sink-microwatt = <10000000>;
+	};
+};
+
+&ddr_dfs {
+	sprd-scene = "boost", "lcdon", "lcdoff", "camlow", "camhigh", "camveryhigh", "faceid", "top", "boot-opt";
+	sprd-freq = <1333 768 256 1333 1333 47965 1333 47965 47965>;
+};
+
+&pin_controller {
+	pinctrl-names = "gpio_8", "gpio_22", "gpio_24", "gpio_25", "gpio_26", "gpio_124", "gpio_175";
+	pinctrl-0 = <&gpio_8>;
+	pinctrl-1 = <&gpio_22>;
+	pinctrl-2 = <&gpio_24>;
+	pinctrl-3 = <&gpio_25>;
+	pinctrl-4 = <&gpio_26>;
+	pinctrl-5 = <&gpio_124>;
+	pinctrl-6 = <&gpio_175>;
+
+	gpio_8: rfctl16 {
+		pins = "QOGIRL6_RFCTL16";
+		function = "func4";
+	};
+
+	gpio_22: rfctl3 {
+		pins = "QOGIRL6_RFCTL3";
+		function = "func4";
+	};
+
+	gpio_24: rfctl5 {
+		pins = "QOGIRL6_RFCTL5";
+		function = "func4";
+	};
+
+	gpio_25: rfctl6 {
+		pins = "QOGIRL6_RFCTL6";
+		function = "func4";
+	};
+
+	gpio_26: rfctl7 {
+		pins = "QOGIRL6_RFCTL7";
+		function = "func4";
+	};
+
+	gpio_124: keyin0 {
+		pins = "QOGIRL6_KEYIN0";
+		function = "func4";
+	};
+
+	gpio_175: bt_rfctl2 {
+		pins = "QOGIRL6_BT_RFCTL2";
+		function = "func4";
+	};
+};
+
+/* GPU overclock: add a 950 MHz top step (stock max is 850 MHz @ 800 mV).
+ * Voltage follows the stock table slope (+80 mV). Taken effect by the
+ * mali-natt DVFS driver reading operating-points / sprd,dvfs-lists. */
+&gpu {
+	operating-points = <
+		384000  700000
+		512000  750000
+		614400  750000
+		768000  800000
+		850000  800000
+		950000  880000
+		>;
+
+	sprd,dvfs-lists = <
+		384000  700000    4    1
+		512000  750000    5    1
+		614400  750000    6    1
+		768000  800000    7    1
+		850000  800000    8    1
+		950000  880000    9    1
+		>;
+
+	sprd,dvfs-range-max = <5>;
+};
