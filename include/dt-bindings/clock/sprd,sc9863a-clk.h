@@ -337,3 +337,15 @@
 #define CLK_AP_APB_GATE_NUM	(CLK_I2C6_EB + 1)
 
 #endif /* _DT_BINDINGS_CLK_SC9863A_H_ */
+
+#define CLK_MPLL0_GATE		0
+#define CLK_DPLL1_400M		4
+#define CLK_DPLL1_266M7		5
+#define CLK_DPLL1_123M1		6
+#define CLK_DPLL1_50M		7
+#define CLK_SPLK_EB             17
+#define CLK_VCKG_EB		0
+#define CLK_VVSP_EB		1
+#define CLK_VJPG_EB		2
+#define CLK_VCPP_EB		3
+#define CLK_VSP_AHB_GATE_NUM	(CLK_VCPP_EB + 1)

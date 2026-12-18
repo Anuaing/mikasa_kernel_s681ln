@@ -27,6 +27,8 @@
 
 #define CREATE_TRACE_POINTS
 #include <trace/events/ufs.h>
+#undef CREATE_TRACE_POINTS
+#include <trace/hooks/ufshcd.h>
 
 #define UFSHCD_ENABLE_INTRS	(UTP_TRANSFER_REQ_COMPL |\
 				 UTP_TASK_REQ_COMPL |\
@@ -2105,6 +2107,8 @@ ufshcd_dispatch_uic_cmd(struct ufs_hba *hba, struct uic_command *uic_cmd)
 	/* Write UIC Cmd */
 	ufshcd_writel(hba, uic_cmd->command & COMMAND_OPCODE_MASK,
 		      REG_UIC_COMMAND);
+	if (hba->vops && hba->vops->linkup_start_tstamp)
+		hba->vops->linkup_start_tstamp(hba, uic_cmd);
 }
 
 /**
@@ -2120,6 +2124,9 @@ ufshcd_wait_for_uic_cmd(struct ufs_hba *hba, struct uic_command *uic_cmd)
 {
 	int ret;
 	unsigned long flags;
+
+	if (hba->vops && hba->vops->dco_calibration)
+		hba->vops->dco_calibration(hba, uic_cmd);
 
 	if (wait_for_completion_timeout(&uic_cmd->done,
 					msecs_to_jiffies(UIC_CMD_TIMEOUT))) {

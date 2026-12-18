@@ -1105,3 +1105,28 @@ config MMC_OWL
 
 config MMC_SDHCI_EXTERNAL_DMA
 	bool
+
+# SPRD additions
+config MMC_SPRD_SDHCR11P3
+	bool "SPRD SDHCI R11P3 quirks"
+	depends on ARCH_SPRD
+	help
+	SPRD SDHCI host quirks.
+
+config MMC_SWCQ
+	tristate "SPRD eMMC Soft Command Queuing support"
+	depends on MMC
+	help
+	SPRD eMMC software command queue.
+
+config MMC_SPRD_MMCHEALTH
+	tristate "mmc sprd mmchealth support"
+	depends on MMC
+	help
+	This enables mmc sprd mmchealth.
+
+config MMC_SPRD_BOOTDEVICE
+	tristate "mmc sprd bootdevice support"
+	depends on MMC
+	help
+	This enables mmc sprd bootdevice.

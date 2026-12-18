@@ -49,5 +49,23 @@ int mmc_cmdq_enable(struct mmc_card *card);
 int mmc_cmdq_disable(struct mmc_card *card);
 int mmc_sanitize(struct mmc_card *card);
 
+#ifdef CONFIG_MMC_SPRD_MMCHEALTH
+#define YMTC_EC110_eMMC 1
+#define HFCS_32G_eMMC1 2
+#define HFCS_32G_eMMC2 3
+#define HFCS_64G_eMMC2 4
+#define Western_Digital_eMMC 5
+#define YMTC_EC110_eMMC1 6
+#define YMTC_EC110_eMMC2 7
+#define Micron_64G_eMMC 8
+#define Micron_128G_eMMC 9
+#define Foresee_64G_eMMC 10
+#define Foresee_128G_eMMC 11
+#define Phison_64G_eMMC 12
+#define Phison_128G_eMMC 13
+#define YMTC_EC230_eMMC 14
+int mmc_health(struct mmc_card *card);
+int get_emmc_mode(void);
 #endif
 
+#endif

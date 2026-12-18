@@ -16,3 +16,10 @@ obj-$(CONFIG_SCSI_UFSHCD_PLATFORM) += ufshcd-pltfrm.o
 obj-$(CONFIG_SCSI_UFS_HISI) += ufs-hisi.o
 obj-$(CONFIG_SCSI_UFS_MEDIATEK) += ufs-mediatek.o
 obj-$(CONFIG_SCSI_UFS_TI_J721E) += ti-j721e-ufs.o
+
+# SPRD additions
+ufshcd-core-y				+= ufshcd.o ufs-sysfs.o ufs-sprd-debug.o
+ufshcd-core-$(CONFIG_SCSI_UFS_HPB)	+= ufshpb.o
+obj-$(CONFIG_SCSI_UFS_SPRD_QOGIRL6) += ufs-sprd_qogirl6.o
+ufs-sprd_qogirl6-y += ufs-sprd-qogirl6.o ufs-sprd-ioctl.o
+obj-$(CONFIG_SCSI_UFS_SPRD_QOGIRN6PRO) += ufs-sprd-qogirn6pro.o

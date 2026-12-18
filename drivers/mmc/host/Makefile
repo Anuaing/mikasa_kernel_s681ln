@@ -112,3 +112,9 @@ endif
 
 obj-$(CONFIG_MMC_SDHCI_XENON)	+= sdhci-xenon-driver.o
 sdhci-xenon-driver-y		+= sdhci-xenon.o sdhci-xenon-phy.o
+
+# SPRD additions
+cqhci-$(CONFIG_MMC_CRYPTO)		+= cqhci-crypto.o
+obj-$(CONFIG_MMC_SWCQ)			+= mmc_swcq.o
+obj-$(CONFIG_MMC_SPRD_BOOTDEVICE)	+= sprd-proc-bootdevice.o
+obj-$(CONFIG_MMC_SPRD_MMCHEALTH)	+= sprd-mmc-health.o

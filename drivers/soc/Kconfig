@@ -25,3 +25,5 @@ source "drivers/soc/zte/Kconfig"
 source "drivers/soc/kendryte/Kconfig"
 
 endmenu
+
+source "drivers/soc/sprd/Kconfig"

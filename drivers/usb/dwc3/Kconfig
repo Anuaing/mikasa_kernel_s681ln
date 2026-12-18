@@ -140,3 +140,18 @@ config USB_DWC3_QCOM
 	  Say 'Y' or 'M' if you have one such device.
 
 endif
+
+# SPRD additions
+comment "SPRD DWC3 CORE"
+config USB_DWC3_SPRD_CORE
+	tristate "SPRD DWC3 core"
+	depends on ARCH_SPRD || COMPILE_TEST
+	help
+	Based on the DesignWare USB3 IP Core integrated by SPRD.
+
+config USB_DWC3_SPRD
+	tristate "SPRD DWC3 glue"
+	depends on USB_DWC3_SPRD_CORE
+	default USB_DWC3_SPRD_CORE
+	help
+	SPRD DWC3 glue driver.

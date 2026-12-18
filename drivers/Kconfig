@@ -236,3 +236,5 @@ source "drivers/counter/Kconfig"
 
 source "drivers/most/Kconfig"
 endmenu
+
+source "drivers/unisoc_platform/Kconfig"

@@ -481,4 +481,11 @@ source "drivers/misc/ocxl/Kconfig"
 source "drivers/misc/cardreader/Kconfig"
 source "drivers/misc/habanalabs/Kconfig"
 source "drivers/misc/uacce/Kconfig"
+
+config SPRD_SOCID
+	bool "Spreadtrum SoC ID support"
+	depends on ARCH_SPRD
+	default y
+	help
+	Provide the Spreadtrum SoC ID service used by platform drivers.
 endmenu

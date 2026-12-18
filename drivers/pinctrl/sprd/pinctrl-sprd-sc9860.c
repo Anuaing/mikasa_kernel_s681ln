@@ -926,7 +926,9 @@ static struct sprd_pins_info sprd_sc9860_pins_info[] = {
 static int sprd_pinctrl_probe(struct platform_device *pdev)
 {
 	return sprd_pinctrl_core_probe(pdev, sprd_sc9860_pins_info,
-				       ARRAY_SIZE(sprd_sc9860_pins_info));
+				ARRAY_SIZE(sprd_sc9860_pins_info),
+				SPRD_PINCTRL_DEFAULT_COMMON_OFFSET,
+				SPRD_PINCTRL_DEFAULT_MISC_OFFSET);
 }
 
 static const struct of_device_id sprd_pinctrl_of_match[] = {

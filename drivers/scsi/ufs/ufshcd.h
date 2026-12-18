@@ -322,6 +322,8 @@ struct ufs_hba_variant_ops {
 	void	(*dbg_register_dump)(struct ufs_hba *hba);
 	int	(*phy_initialization)(struct ufs_hba *);
 	int	(*device_reset)(struct ufs_hba *hba);
+	void	(*linkup_start_tstamp)(struct ufs_hba *, struct uic_command *);
+	void	(*dco_calibration)(struct ufs_hba *, struct uic_command *);
 	void	(*config_scaling_param)(struct ufs_hba *hba,
 					struct devfreq_dev_profile *profile,
 					void *data);

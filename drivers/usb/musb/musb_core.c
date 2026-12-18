@@ -1539,6 +1539,12 @@ done:
 	return 0;
 }
 
+int musb_reset_all_fifo_2_default(struct musb *musb)
+{
+	pr_debug("%s: reset FIFO configuration\n", musb_driver_name);
+	return ep_config_from_table(musb);
+}
+EXPORT_SYMBOL_GPL(musb_reset_all_fifo_2_default);
 
 /*
  * ep_config_from_hw - when MUSB_C_DYNFIFO_DEF is false

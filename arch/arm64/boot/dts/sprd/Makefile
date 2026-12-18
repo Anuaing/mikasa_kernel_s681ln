@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0
 
+# Keep the symbols required to resolve board overlays against the base DTB.
+DTC_FLAGS += $(subst $\",,$(CONFIG_BUILD_ARM64_DTC_FLAGS))
+
 ifeq ($(BSP_BUILD_DT_OVERLAY),y)
 
 ifeq ($(BSP_BUILD_ANDROID_OS),y)

@@ -182,3 +182,22 @@ config SCSI_UFS_CRYPTO
 	  Enabling this makes it possible for the kernel to use the crypto
 	  capabilities of the UFS device (if present) to perform crypto
 	  operations on data being transferred to/from the device.
+
+# SPRD additions
+config SCSI_UFS_SPRD
+	tristate "SPRD UFS platform hooks"
+	depends on SCSI_UFSHCD_PLATFORM
+	help
+	SPRD specific additions to UFSHCD platform driver.
+
+config SCSI_UFS_SPRD_QOGIRL6
+	tristate "SPRD QOGIRL6 UFS hooks"
+	depends on SCSI_UFS_SPRD
+	help
+	SPRD Qogirl6 UFS controller support.
+
+config SCSI_UFS_SPRD_QOGIRN6PRO
+	tristate "SPRD Qogirn6pro UFS hooks"
+	depends on SCSI_UFS_SPRD
+	help
+	SPRD Qogirn6pro UFS controller support.

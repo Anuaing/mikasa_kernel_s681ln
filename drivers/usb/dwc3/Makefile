@@ -51,3 +51,15 @@ obj-$(CONFIG_USB_DWC3_MESON_G12A)	+= dwc3-meson-g12a.o
 obj-$(CONFIG_USB_DWC3_OF_SIMPLE)	+= dwc3-of-simple.o
 obj-$(CONFIG_USB_DWC3_ST)		+= dwc3-st.o
 obj-$(CONFIG_USB_DWC3_QCOM)		+= dwc3-qcom.o
+
+# SPRD additions
+obj-$(CONFIG_USB_DWC3_SPRD_CORE)	+= dwc3-sprd-core.o
+dwc3-sprd-core-y			:= core.o
+	dwc3-sprd-core-y		+= trace.o
+	dwc3-sprd-core-y		+= host.o
+	dwc3-sprd-core-y		+= gadget.o ep0.o
+	dwc3-sprd-core-y		+= drd.o
+	dwc3-sprd-core-$(CONFIG_USB_DWC3_ULPI)	+= ulpi.o
+	dwc3-sprd-core-y		+= debugfs.o
+OBJCOPYFLAGS_dwc3-sprd-core.o := -prefix-symbols=__sprd_
+obj-$(CONFIG_USB_DWC3_SPRD)		+= dwc3-sprd.o
