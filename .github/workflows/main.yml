@@ -1,0 +1,51 @@
+name: Build Kernel
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [kernel_5.10]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      CLANG_DIR: /tmp/clang-r416183b
+      MAKE_ARGS: LLVM=1 LLVM_IAS=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- O=out
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flex bison bc cpio libssl-dev xz-utils dwarves \
+            libc6-dev-arm64-cross
+
+      - name: Fetch the reference toolchain
+        run: |
+          curl -sSL -o /tmp/clang.tar.gz \
+            https://codeload.github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b/tar.gz/refs/heads/lineage-20.0
+          mkdir -p "$CLANG_DIR"
+          tar xzf /tmp/clang.tar.gz -C "$CLANG_DIR" --strip-components=1
+          echo "$CLANG_DIR/bin" >> "$GITHUB_PATH"
+
+      - name: Configure kernel
+        run: |
+          make $MAKE_ARGS s681ln_defconfig
+          make $MAKE_ARGS -s kernelrelease
+
+      - name: Build Image
+        run: make $MAKE_ARGS -j"$(nproc)" Image
+
+      - name: Build device tree blobs
+        run: make $MAKE_ARGS -j"$(nproc)" BSP_BUILD_FAMILY=qogirl6 BSP_BUILD_DT_OVERLAY=y BSP_BUILD_ANDROID_OS=y dtbs
+
+      - name: Upload build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-5.10-S681LN-${{ github.sha }}
+          path: |
+            out/arch/arm64/boot/Image
+            out/arch/arm64/boot/dts/sprd/ums9230-s681ln-overlay.dtbo
+            out/arch/arm64/boot/dts/sprd/ums9230.dtb
+          if-no-files-found: error
