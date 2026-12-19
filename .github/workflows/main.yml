@@ -18,7 +18,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y flex bison bc cpio libssl-dev xz-utils dwarves \
+          sudo apt-get install -y flex bison bc cpio libssl-dev xz-utils dwarves libelf-dev\
             libc6-dev-arm64-cross
 
       - name: Fetch the reference toolchain
