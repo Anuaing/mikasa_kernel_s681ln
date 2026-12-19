@@ -36,6 +36,16 @@ jobs:
 
       - name: Build Image
         run: make $MAKE_ARGS -j"$(nproc)" Image
+        
+      - name: Build modules
+        run: make $MAKE_ARGS -j"$(nproc)" modules
+
+      - name: Install modules + depmod
+        run: |
+          make $MAKE_ARGS INSTALL_MOD_PATH=out/inst modules_install
+          REL=$(ls out/inst/lib/modules)
+          depmod -b out/inst "$REL"
+          tar czf modules510.tar.gz -C out/inst/lib/modules . 
 
       - name: Upload build output
         uses: actions/upload-artifact@v4
@@ -43,4 +53,5 @@ jobs:
           name: kernel-5.10-S681LN-${{ github.sha }}
           path: |
             out/arch/arm64/boot/Image
+            modules510.tar.gz
           if-no-files-found: error
