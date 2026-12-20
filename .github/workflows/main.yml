@@ -42,10 +42,11 @@ jobs:
 
       - name: Install modules + depmod
         run: |
-          make $MAKE_ARGS INSTALL_MOD_PATH=out/inst modules_install
-          REL=$(ls out/inst/lib/modules)
-          depmod -b out/inst "$REL"
-          tar czf modules510.tar.gz -C out/inst/lib/modules . 
+          make $MAKE_ARGS INSTALL_MOD_PATH="$GITHUB_WORKSPACE/out/inst" modules_install
+          REL=$(ls "$GITHUB_WORKSPACE/out/inst/lib/modules")
+          depmod -b "$GITHUB_WORKSPACE/out/inst" "$REL"
+          tar czf "$GITHUB_WORKSPACE/modules510.tar.gz" -C "$GITHUB_WORKSPACE/out/inst/lib/modules" .
+          ls -l "$GITHUB_WORKSPACE/modules510.tar.gz"
 
       - name: Upload build output
         uses: actions/upload-artifact@v4
